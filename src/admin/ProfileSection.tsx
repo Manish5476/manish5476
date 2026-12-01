@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { safeHttpUrl } from '../lib/utils';
 import { uploadAdminAsset } from './media';
+import { ImageDropzone } from './ImageDropzone';
 
 type CustomLinkDraft = { label: string; url: string };
 
@@ -227,12 +228,12 @@ export function ProfileSection({ userId }: { userId: string }) {
       <div className="admin-upload-card">
         <div><h3>Profile photo</h3><p>JPG, PNG, or WebP; resized to a lightweight WebP.</p></div>
         {draft.avatar_url && <img className="admin-avatar-preview" src={draft.avatar_url} alt="Current profile" />}
-        <label className="button button-quiet admin-file-button">{uploading === 'avatar' ? 'Uploading…' : 'Choose profile image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={(event) => void uploadImage('avatar_url', event.target.files?.[0])} /></label>
+        <ImageDropzone label={uploading === 'avatar' ? 'Uploading…' : 'Choose profile image'} disabled={uploading !== null} onFile={(file) => void uploadImage('avatar_url', file)} />
       </div>
       <div className="admin-upload-card">
         <div><h3>Social preview image</h3><p>Optional image used when portfolio links are shared.</p></div>
         {draft.og_image_url && <img className="admin-og-preview" src={draft.og_image_url} alt="Current social preview" />}
-        <label className="button button-quiet admin-file-button">{uploading === 'og' ? 'Uploading…' : 'Choose preview image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={(event) => void uploadImage('og_image_url', event.target.files?.[0])} /></label>
+        <ImageDropzone label={uploading === 'og' ? 'Uploading…' : 'Choose preview image'} disabled={uploading !== null} onFile={(file) => void uploadImage('og_image_url', file)} />
       </div>
     </div>
 

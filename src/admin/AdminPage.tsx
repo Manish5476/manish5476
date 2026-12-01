@@ -7,6 +7,7 @@ import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { ProfileSection } from './ProfileSection';
 import { BlogSection } from './BlogSection';
 import { uploadAdminAsset } from './media';
+import { ImageDropzone } from './ImageDropzone';
 import { AdminResourceSection } from './AdminResourceSections';
 import { ThemeSection } from './ThemeSection';
 import { PersonaSection } from './PersonaSection';
@@ -519,7 +520,7 @@ export function Component() {
               <div className="admin-form-section-heading"><span>03 / VISUALS</span><p>Show the work with a cover and supporting screenshots.</p></div>
               <div className="admin-project-basics">
               <label>Cover image URL<input type="url" value={draft.cover_url} onChange={(event) => setDraft({ ...draft, cover_url: event.target.value })} placeholder="https://…" /></label>
-              <label className="button button-quiet admin-file-button">{uploadingCover ? 'Uploading image…' : 'Upload cover image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingCover} onChange={(event) => void uploadCover(event.target.files?.[0])} /></label>
+              <ImageDropzone label={uploadingCover ? 'Uploading image…' : 'Upload cover image'} disabled={uploadingCover} onFile={(file) => void uploadCover(file)} />
               </div>
             <label>Gallery image URLs <span className="admin-help">One URL per line.</span><textarea rows={2} value={draft.gallery_urls} onChange={(event) => setDraft({ ...draft, gallery_urls: event.target.value })} /></label>
             </section>

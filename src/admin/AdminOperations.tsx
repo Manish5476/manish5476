@@ -111,20 +111,24 @@ export function AdminInquiries() {
     {error && <p className="form-error" role="alert">{error}</p>}
     {loading ? <p className="admin-empty">Loading inquiries…</p> : rows.length === 0 ? <div className="admin-empty"><strong>No inquiries yet</strong><p>New contact form submissions will appear here.</p></div> :
       <div className="admin-inquiry-list">{rows.map((row) => <article className="admin-inquiry-card" key={row.id}>
-        <div className="admin-inquiry-heading"><div><strong>{row.name}</strong><a href={`mailto:${row.email}`}>{row.email}</a></div><time>{new Date(row.created_at).toLocaleDateString()}</time></div>
-        <p className="admin-inquiry-message">{row.message}</p>
-        <div className="admin-inquiry-meta">{row.persona_slug && <span>Persona: {row.persona_slug}</span>}{row.campaign && <span>Campaign: {row.campaign}</span>}</div>
-        <div className="admin-inquiry-controls">
-          <label>Status<select value={row.status} onChange={(event) => {
-            const status = event.target.value;
-            if (status === 'new' || status === 'replied' || status === 'interview' || status === 'closed') {
-              setRows((current) => current.map((item) => item.id === row.id ? { ...item, status } : item));
-            }
-          }}><option value="new">New</option><option value="replied">Replied</option><option value="interview">Interview</option><option value="closed">Closed</option></select></label>
-          <label>Follow-up<input type="date" value={row.follow_up_on ?? ''} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, follow_up_on: event.target.value || null } : item))} /></label>
-          <label className="admin-inquiry-notes">Private notes<textarea value={row.notes ?? ''} rows={2} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, notes: event.target.value || null } : item))} /></label>
+        <div className="admin-inquiry-content">
+          <div className="admin-inquiry-heading"><div><strong>{row.name}</strong><a href={`mailto:${row.email}`}>{row.email}</a></div><time>{new Date(row.created_at).toLocaleDateString()}</time></div>
+          <p className="admin-inquiry-message">{row.message}</p>
+          {(row.persona_slug || row.campaign) && <div className="admin-inquiry-meta">{row.persona_slug && <span>Persona: {row.persona_slug}</span>}{row.campaign && <span>Campaign: {row.campaign}</span>}</div>}
         </div>
-        <button className="button button-quiet" disabled={busyId === row.id} onClick={() => void save(row)}>{busyId === row.id ? 'Saving…' : 'Save inquiry'}</button>
+        <div className="admin-inquiry-manage">
+          <div className="admin-inquiry-controls">
+            <label>Status<select value={row.status} onChange={(event) => {
+              const status = event.target.value;
+              if (status === 'new' || status === 'replied' || status === 'interview' || status === 'closed') {
+                setRows((current) => current.map((item) => item.id === row.id ? { ...item, status } : item));
+              }
+            }}><option value="new">New</option><option value="replied">Replied</option><option value="interview">Interview</option><option value="closed">Closed</option></select></label>
+            <label>Follow-up<input type="date" value={row.follow_up_on ?? ''} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, follow_up_on: event.target.value || null } : item))} /></label>
+            <label className="admin-inquiry-notes">Private notes<textarea value={row.notes ?? ''} rows={3} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, notes: event.target.value || null } : item))} /></label>
+          </div>
+          <button className="button button-quiet" disabled={busyId === row.id} onClick={() => void save(row)}>{busyId === row.id ? 'Saving…' : 'Save inquiry'}</button>
+        </div>
       </article>)}</div>}
   </section>;
 }

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { safeHttpUrl } from '../lib/utils';
 import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { uploadAdminAsset } from './media';
+import { ImageDropzone } from './ImageDropzone';
 import { MarkdownEditor } from './MarkdownEditor';
 
 type BlogPostRow = Database['public']['Tables']['blog_posts']['Row'];
@@ -225,9 +226,8 @@ export function BlogSection({ userId }: { userId: string }) {
       </div>
 
       <div className="blog-cover-editor">
-        <div className="blog-cover-editor-heading"><div><strong>Cover image</strong><p>Upload a JPG, PNG, or WebP; it will be optimized as WebP.</p></div>
-          <label className="button button-quiet admin-file-button">{uploading ? 'Uploading…' : 'Upload cover'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => void uploadCover(event.target.files?.[0])} /></label>
-        </div>
+        <div className="blog-cover-editor-heading"><div><strong>Cover image</strong><p>Upload a JPG, PNG, or WebP; it will be optimized as WebP.</p></div></div>
+        <ImageDropzone label={uploading ? 'Uploading…' : 'Upload cover'} disabled={uploading} onFile={(file) => void uploadCover(file)} />
         {draft.cover_url && safeHttpUrl(draft.cover_url) && <img className="blog-cover-preview" src={safeHttpUrl(draft.cover_url) ?? ''} alt={draft.cover_alt || 'Blog cover preview'} />}
         <label>Image URL<input type="url" value={draft.cover_url} onChange={(event) => update('cover_url', event.target.value)} placeholder="Upload an image or paste an HTTPS URL" /></label>
         <label>Image description (alt text)<input value={draft.cover_alt} onChange={(event) => update('cover_alt', event.target.value)} maxLength={200} required={draft.is_published && Boolean(draft.cover_url)} /></label>
