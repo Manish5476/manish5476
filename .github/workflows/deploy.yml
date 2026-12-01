@@ -23,7 +23,7 @@ jobs:
       VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/manish5476/' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://manish5476.github.io/manish5476' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
