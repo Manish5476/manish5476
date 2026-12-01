@@ -174,7 +174,6 @@ function IdentityCard({ name, role, availability, links, avatarUrl }: {
   const isFlipped = flipped || hovering || focusedBack;
   const publicLinks = getPublicLinks(links);
   const initial = name.trim().charAt(0).toUpperCase() || 'M';
-
   return (
     <div
       className={`identity-shell ${isFlipped ? 'is-flipped' : ''}`}
