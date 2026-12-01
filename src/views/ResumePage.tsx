@@ -27,7 +27,7 @@ export function ResumePage() {
 
   return <main className="resume-page">
     <header className="case-nav resume-toolbar">
-      <Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link>
+      <Link className="wordmark" to="/" aria-label={`${content.config.full_name.trim() || 'Portfolio'}, home`}><span className="wordmark-dot" /><span className="wordmark-label">{content.config.full_name.trim() || 'Portfolio'}</span></Link>
       <div><button className="button button-primary" onClick={() => window.print()}>Print / Save as PDF ↓</button><Link className="text-link" to="/">Back to portfolio</Link></div>
     </header>
     <article className="resume-document">

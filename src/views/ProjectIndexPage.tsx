@@ -47,8 +47,8 @@ export function ProjectIndexPage() {
 
   return <main className="article-page">
     <header className="case-nav">
-      <Link className="wordmark" to="/" aria-label={`${author}, home`}>
-        <span className="wordmark-dot" />{author.trim().charAt(0).toUpperCase() || 'M'}.
+      <Link className="wordmark" to="/" aria-label={`${author.trim() || 'Portfolio'}, home`}>
+        <span className="wordmark-dot" /><span className="wordmark-label">{author.trim() || 'Portfolio'}</span>
       </Link>
       <Link className="text-link" to="/">← Back to portfolio</Link>
     </header>

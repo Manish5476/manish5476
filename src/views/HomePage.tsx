@@ -86,10 +86,10 @@ function TopNav({ dark, name, availability, hasWriting, onThemeToggle }: {
   hasWriting: boolean;
   onThemeToggle: () => void;
 }) {
-  const initial = name.trim().charAt(0).toUpperCase() || 'M';
+  const brandName = name.trim() || 'Portfolio';
   return (
     <header className="topbar">
-      <a className="wordmark" href="#top" onClick={scrollToAnchor} aria-label={`${name}, home`}><span className="wordmark-dot" />{initial}.</a>
+      <a className="wordmark" href="#top" onClick={scrollToAnchor} aria-label={`${brandName}, home`}><span className="wordmark-dot" /><span className="wordmark-label">{brandName}</span></a>
       <nav className="desktop-nav" aria-label="Main navigation">
         <a href="#work" onClick={scrollToAnchor}>Selected work</a>
         <a href="#about" onClick={scrollToAnchor}>About</a>
@@ -628,7 +628,7 @@ export function HomePage() {
       {orderedSections}
       <ContactSection content={content} persona={persona?.slug ?? 'engineer'} campaign={searchParams.get('c')} />
     </main>
-    <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />{content.config.full_name.trim().charAt(0).toUpperCase() || 'M'}.</Link>
+    <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" /><span className="wordmark-label">{content.config.full_name.trim() || 'Portfolio'}</span></Link>
       <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button><Link className="footer-mode" to="/admin">Admin</Link>
       <span>{refreshed ? 'CONTENT UP TO DATE' : 'LOADING LIVE CONTENT'} <i className={`sync-dot ${refreshed ? 'synced' : ''}`} /></span></footer>
     <nav className="mobile-dock" aria-label="Quick links"><a href="#work" onClick={scrollToAnchor}>Work</a><a href="#about" onClick={scrollToAnchor}>About</a><a href="#skills" onClick={scrollToAnchor}>Toolkit</a>{content.blogPosts.length > 0 && <Link to="/blog">Writing</Link>}<a href="#contact" onClick={scrollToAnchor}>Contact</a></nav>

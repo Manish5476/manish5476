@@ -70,19 +70,115 @@ export const seedContent: PortfolioContent = {
       id: 'seed-apex-infinity',
       slug: 'apex-infinity',
       title: 'Apex Infinity',
-      tagline: 'Application development and engineering.',
-      kind: 'venture',
+      tagline: 'A multi-tenant ERP, CRM, HRMS, and e-commerce platform for connected business operations.',
+      kind: 'project',
       tier: 'flagship',
-      status: 'in_development',
-      role: null,
-      category: 'Venture',
-      year: null,
-      tech_stack: [],
-      metrics: [],
+      status: 'live',
+      role: 'Full-stack developer — Angular architecture, ERP modules, RBAC, real-time features, storefront CMS, and deployment.',
+      category: 'ERP & E-Commerce Platform',
+      year: 2025,
+      team_size: null,
+      users_count: null,
+      tech_stack: [
+        'Angular',
+        'TypeScript',
+        'RxJS',
+        'PrimeNG',
+        'TailwindCSS',
+        'AG Grid',
+        'Chart.js',
+        'Socket.io',
+        'MongoDB',
+        'Express',
+        'Electron',
+        'Vercel',
+      ],
+      metrics: [
+        { label: 'Angular major version', value: '21' },
+        { label: 'Documented storefront sections', value: '39' },
+        { label: 'Application modules', value: '22+' },
+        { label: 'Deployment modes', value: 'Development, QA, Production' },
+        { label: 'Desktop support', value: 'Electron 41' },
+      ],
       cover_url: null,
-      case_study_md: null,
+      gallery_urls: [],
+      case_study_md: `## Problem
+
+Businesses often manage inventory, sales, customers, HR, finances, and online storefronts through separate tools. Apex Infinity brings these areas into one organization-scoped platform.
+
+## My Role
+
+I developed the Angular application architecture and implemented ERP modules, authentication and role-based access, analytics, real-time communication, the storefront CMS, Electron support, and deployment configuration.
+
+## Approach
+
+- Built with Angular standalone components and lazy-loaded feature routes.
+- Separated public storefront, authentication, delivery, analytics, administration, and protected ERP areas.
+- Used route guards and permission checks for organization-specific access.
+- Organized features by domain, including sales, inventory, purchase, customer, HRMS, notes, and logistics.
+- Added shared grids, forms, dialogs, services, theme libraries, and REST/Socket.io integrations.
+
+## Key Features
+
+- Accounting, transactions, payments, invoices, EMI, and profit analytics
+- Products, inventory, stock transfers, purchases, suppliers, and sales
+- Customer CRM and branch management
+- HRMS, attendance, geofencing, shifts, leaves, and holidays
+- Analytics dashboards and chart visualizations
+- Real-time team chat and notifications
+- Rich-text notes and meeting management
+- Dynamic multi-tenant storefront and administration CMS
+- Electron desktop application support
+
+## Challenges
+
+A major challenge was coordinating route access, permissions, organization context, and UI visibility across many modules. I addressed this with reusable guards, permission constants, directives, and reactive permission signals.
+
+The dynamic storefront also required backend-configured content to map into frontend components. I implemented section registries, schema-to-form mapping, validation, and dynamic section rendering.
+
+## Outcome
+
+Apex Infinity provides a broad, modular ERP and storefront implementation for organization-scoped business operations. Its source includes protected ERP modules, storefront publishing, analytics, collaboration, HR operations, and desktop packaging.`,
+      architecture_md: `## Architecture
+
+- **Frontend:** Angular 21 SPA with SSR
+- **Desktop:** Electron 41
+- **Backend:** Node.js and Express REST API
+- **Database:** MongoDB with Mongoose
+- **Real-time:** Socket.io
+- **Media:** Cloudinary
+- **Hosting:** Vercel for the frontend
+
+## Data Flow
+
+1. Angular services call environment-specific REST API URLs.
+2. Authentication uses backend-provided JWT state.
+3. Route guards verify login and route permissions.
+4. Organization context determines available data and modules.
+5. Socket.io provides chat, notifications, presence, and permission updates.
+6. Storefront routes resolve content using an organization slug.
+
+## Design Decisions
+
+- Domain modules separate ERP, storefront, HRMS, logistics, analytics, and delivery concerns.
+- Lazy-loaded routes limit the initial root route surface.
+- Shared grids and filter components provide consistent CRUD experiences.
+- Dynamic storefront section registries allow CMS-configured page composition.`,
+      retrospective_md: `## What Went Well
+
+Domain-focused modules and shared UI patterns supported a wide range of business workflows, while the storefront section registry enabled CMS-driven page composition.
+
+## What I Would Improve
+
+- Add end-to-end coverage for organization-scoped access and permission changes.
+- Strengthen API contract validation between the Angular application and backend.
+- Document deployment configuration and environment-specific data flows.
+
+## Lessons
+
+Multi-tenant permissions need consistent enforcement across data, routes, and UI. CMS-driven systems also benefit from explicit section schemas and validation.`,
       live_url: null,
-      repo_url: null,
+      repo_url: 'https://github.com/Manish5476/Apex-Infinity',
       is_visible: true,
       sort_order: 1,
     },
