@@ -39,6 +39,7 @@ const sectionOptions = [
   { key: 'skills', label: 'Skills' },
   { key: 'credentials', label: 'Education and certifications' },
   { key: 'testimonials', label: 'Testimonials' },
+  { key: 'blog', label: 'Writing / blog' },
 ];
 
 function emptyDraft(): PersonaDraft {

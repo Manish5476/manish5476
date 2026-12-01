@@ -8,6 +8,10 @@ type CustomLinkDraft = { label: string; url: string };
 type ProfileDraft = {
   full_name: string;
   role_title: string;
+  homepage_persona_id: string;
+  headline: string;
+  subheadline: string;
+  bio: string;
   location: string;
   email: string;
   availability: string;
@@ -25,6 +29,10 @@ type ProfileDraft = {
 const emptyDraft: ProfileDraft = {
   full_name: '',
   role_title: '',
+  homepage_persona_id: '',
+  headline: '',
+  subheadline: '',
+  bio: '',
   location: '',
   email: '',
   availability: '',
@@ -41,6 +49,8 @@ const emptyDraft: ProfileDraft = {
 
 export function ProfileSection({ userId }: { userId: string }) {
   const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
+  const [homepagePersonaLabel, setHomepagePersonaLabel] = useState('');
+  const [homepagePersonaWarning, setHomepagePersonaWarning] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'og' | null>(null);
@@ -48,18 +58,35 @@ export function ProfileSection({ userId }: { userId: string }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setError('Supabase is not configured.');
+      setLoading(false);
+      return;
+    }
     let active = true;
-    supabase.from('site_config').select('*').eq('id', 1).maybeSingle().then(({ data, error: loadError }) => {
+    Promise.all([
+      supabase.from('site_config').select('*').eq('id', 1).maybeSingle(),
+      supabase.from('personas').select('id,slug,label,headline,subheadline,bio').eq('is_published', true),
+    ]).then(([{ data, error: loadError }, { data: personas, error: personaError }]) => {
       if (!active) return;
       if (loadError) setError(loadError.message);
-      else if (data) {
+      if (personaError) setHomepagePersonaWarning(`Homepage copy could not be loaded: ${personaError.message}`);
+      if (data) {
+        const homepagePersona = personas?.find((persona) => persona.id === data.active_persona_id) ?? personas?.[0];
+        setHomepagePersonaLabel(homepagePersona ? `${homepagePersona.label} (${homepagePersona.slug})` : '');
+        if (!homepagePersona && !personaError) {
+          setHomepagePersonaWarning('No published persona is available. Create and publish one in Personas first.');
+        }
         const links = data.links && typeof data.links === 'object' && !Array.isArray(data.links)
           ? data.links as Record<string, unknown>
           : {};
         setDraft({
           full_name: data.full_name ?? '',
           role_title: data.role_title ?? '',
+          homepage_persona_id: homepagePersona?.id ?? '',
+          headline: homepagePersona?.headline ?? '',
+          subheadline: homepagePersona?.subheadline ?? '',
+          bio: homepagePersona?.bio ?? '',
           location: data.location ?? '',
           email: data.email ?? '',
           availability: data.availability ?? '',
@@ -146,9 +173,30 @@ export function ProfileSection({ userId }: { userId: string }) {
         } : {}),
       },
     });
+    if (saveError) {
+      setBusy(false);
+      setError(saveError.message);
+      return;
+    }
+    if (draft.homepage_persona_id) {
+      const { data: savedPersona, error: personaSaveError } = await supabase
+        .from('personas')
+        .update({
+          headline: draft.headline.trim(),
+          subheadline: draft.subheadline.trim(),
+          bio: draft.bio.trim(),
+        })
+        .eq('id', draft.homepage_persona_id)
+        .select('id')
+        .maybeSingle();
+      if (personaSaveError || !savedPersona) {
+        setBusy(false);
+        setError(`Profile details saved, but homepage copy could not be saved${personaSaveError ? `: ${personaSaveError.message}` : '.'}`);
+        return;
+      }
+    }
     setBusy(false);
-    if (saveError) setError(saveError.message);
-    else setMessage('Profile settings saved.');
+    setMessage(draft.homepage_persona_id ? 'Profile settings and homepage copy saved.' : 'Profile settings saved.');
   }
 
   if (loading) return <p className="admin-empty">Loading profile settings…</p>;
@@ -157,12 +205,23 @@ export function ProfileSection({ userId }: { userId: string }) {
     <div className="admin-section-intro"><p className="eyebrow">YOUR PUBLIC IDENTITY</p><h2>Profile &amp; site settings</h2><p>These details appear across your portfolio and résumé.</p></div>
     <div className="admin-profile-grid">
       <label>Full name<input value={draft.full_name} onChange={(event) => update('full_name', event.target.value)} required maxLength={120} /></label>
-      <label>Role / positioning<input value={draft.role_title} onChange={(event) => update('role_title', event.target.value)} maxLength={200} /></label>
+      <label>Role on identity card<input value={draft.role_title} onChange={(event) => update('role_title', event.target.value)} maxLength={200} /></label>
       <label>Location<input value={draft.location} onChange={(event) => update('location', event.target.value)} maxLength={120} /></label>
       <label>Contact email<input type="email" value={draft.email} onChange={(event) => update('email', event.target.value)} maxLength={200} /></label>
       <label>Availability<input value={draft.availability} onChange={(event) => update('availability', event.target.value)} maxLength={120} placeholder="Open to work" /></label>
       <label>Calendar URL<input type="url" value={draft.calendar_url} onChange={(event) => update('calendar_url', event.target.value)} placeholder="https://…" /></label>
     </div>
+
+    <fieldset className="admin-fieldset"><legend>Homepage text</legend>
+      <p className="admin-help">{homepagePersonaWarning || (homepagePersonaLabel
+        ? `Editing the default homepage persona: ${homepagePersonaLabel}. These fields control the large headline, subtitle, and introduction on your public homepage. Other personas can be customized in Personas.`
+        : 'Create and publish a persona in Personas before editing homepage text.')}</p>
+      <div className="admin-profile-grid">
+        <label className="admin-span-all">Main headline<input value={draft.headline} onChange={(event) => update('headline', event.target.value)} disabled={!draft.homepage_persona_id} required maxLength={180} /></label>
+        <label className="admin-span-all">Subtitle<input value={draft.subheadline} onChange={(event) => update('subheadline', event.target.value)} disabled={!draft.homepage_persona_id} required maxLength={240} /></label>
+        <label className="admin-span-all">Homepage introduction<textarea value={draft.bio} onChange={(event) => update('bio', event.target.value)} disabled={!draft.homepage_persona_id} maxLength={1000} rows={4} /></label>
+      </div>
+    </fieldset>
 
     <div className="admin-upload-grid">
       <div className="admin-upload-card">

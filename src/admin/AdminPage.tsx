@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import type { Database, Json } from '../lib/database.types';
 import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { ProfileSection } from './ProfileSection';
+import { BlogSection } from './BlogSection';
 import { uploadAdminAsset } from './media';
 import { AdminResourceSection } from './AdminResourceSections';
 import { ThemeSection } from './ThemeSection';
@@ -22,7 +23,7 @@ import {
 } from './AdminOperations';
 
 type AdminSection =
-  | 'overview' | 'profile' | 'projects' | 'experience' | 'skills' | 'education'
+  | 'overview' | 'profile' | 'projects' | 'blog' | 'experience' | 'skills' | 'education'
   | 'certifications' | 'testimonials' | 'personas' | 'inquiries' | 'analytics'
   | 'resume' | 'publish' | 'themes' | 'jd-matcher' | 'revisions' | 'media-backups';
 
@@ -33,6 +34,7 @@ const adminSectionGroups: Array<{ label: string; sections: Array<{ id: AdminSect
   ] },
   { label: 'Content', sections: [
     { id: 'projects', label: 'Projects' },
+    { id: 'blog', label: 'Writing / blog' },
     { id: 'experience', label: 'Experience' },
     { id: 'skills', label: 'Skills' },
     { id: 'education', label: 'Education' },
@@ -432,6 +434,7 @@ export function Component() {
           <div className="admin-main-content">
           {activeSection === 'overview' && <AdminDashboard onNavigate={(section) => setActiveSection(section)} />}
           {activeSection === 'profile' && <ProfileSection userId={user.id} />}
+          {activeSection === 'blog' && <BlogSection userId={user.id} />}
           {activeSection === 'experience' && <AdminResourceSection resource="experience" />}
           {activeSection === 'skills' && <AdminResourceSection resource="skills" />}
           {activeSection === 'education' && <AdminResourceSection resource="education" />}

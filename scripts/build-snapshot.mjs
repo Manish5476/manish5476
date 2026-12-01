@@ -25,7 +25,7 @@ async function fetchRows(table, query) {
 
 let content = seedContent;
 if (url && key) {
-  const [configRows, themes, personaRows, projects, experiences, skills, education, certifications, testimonials] = await Promise.all([
+  const [configRows, themes, personaRows, projects, experiences, skills, education, certifications, testimonials, blogPosts] = await Promise.all([
     fetchRows('site_config', 'select=*&id=eq.1&limit=1'),
     fetchRows('themes', 'select=*&order=name.asc'),
     fetchRows('personas', 'select=*&is_published=eq.true'),
@@ -35,6 +35,7 @@ if (url && key) {
     fetchRows('education', 'select=*&is_visible=eq.true&order=sort_order.asc'),
     fetchRows('certifications', 'select=*&is_visible=eq.true&order=sort_order.asc'),
     fetchRows('testimonials', 'select=*&is_visible=eq.true&order=sort_order.asc'),
+    fetchRows('blog_posts', `select=*&is_published=eq.true&published_at=lte.${encodeURIComponent(new Date().toISOString())}&order=published_at.desc`),
   ]);
   const config = configRows[0];
   const slugById = new Map(projects.map((project) => [project.id, project.slug]));
@@ -89,6 +90,7 @@ if (url && key) {
     education,
     certifications,
     testimonials,
+    blogPosts: blogPosts.map((post) => ({ ...post, tags: post.tags ?? [] })),
   };
 }
 

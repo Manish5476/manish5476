@@ -89,6 +89,31 @@ ${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ''}
   await writeFile(path.join(`dist/work/${slug}`, 'index.html'), html);
 }
 
+for (const post of content.blogPosts ?? []) {
+  if (!post.is_published || new Date(post.published_at).getTime() > Date.now()) continue;
+  const slug = String(post.slug);
+  if (!/^[a-z0-9-]+$/.test(slug)) continue;
+  const canonical = `${siteUrl}/blog/${encodeURIComponent(slug)}/`;
+  const title = `${post.title} — ${content.config?.full_name || 'Portfolio'}`;
+  const description = post.excerpt || '';
+  const image = safeImage(post.cover_url);
+  const destination = `${basePath}#/blog/${encodeURIComponent(slug)}`;
+  stubs.push({ directory: `dist/blog/${slug}`, canonical });
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${escapeHtml(canonical)}">
+<meta property="og:type" content="article"><meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}">
+${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ''}
+<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
+<meta http-equiv="refresh" content="0;url=${escapeHtml(destination)}">
+<script>location.replace(${JSON.stringify(destination)} + location.search + location.hash);</script>
+</head><body><p>Opening article… <a href="${escapeHtml(destination)}">Continue</a></p></body></html>`;
+  await mkdir(`dist/blog/${slug}`, { recursive: true });
+  await writeFile(path.join(`dist/blog/${slug}`, 'index.html'), html);
+}
+
 const urls = [
   `${siteUrl}/`,
   ...stubs.map((stub) => stub.canonical),

@@ -60,6 +60,11 @@ export type Database = {
         id: string; author: string; role: string | null; company: string | null;
         quote: string; avatar_url: string | null; source_url: string | null;
       }, 'author' | 'quote'>;
+      blog_posts: Table<Timestamped & {
+        id: string; slug: string; title: string; excerpt: string; body_md: string;
+        cover_url: string | null; cover_alt: string; tags: string[];
+        published_at: string; is_published: boolean;
+      }, 'slug' | 'title'>;
       inquiries: Table<{
         id: string; name: string; email: string; message: string; persona_slug: string | null;
         campaign: string | null; ip_hash: string | null;

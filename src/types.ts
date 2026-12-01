@@ -89,6 +89,19 @@ export type Testimonial = {
   sort_order: number;
 };
 
+export type BlogPost = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  body_md: string;
+  cover_url: string | null;
+  cover_alt: string;
+  tags: string[];
+  published_at: string;
+  is_published: boolean;
+};
+
 export type SiteLink = {
   label: string;
   url: string;
@@ -120,4 +133,5 @@ export type PortfolioContent = {
   education: Education[];
   certifications: Certification[];
   testimonials: Testimonial[];
+  blogPosts: BlogPost[];
 };

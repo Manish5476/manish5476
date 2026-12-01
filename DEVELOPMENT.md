@@ -17,15 +17,16 @@ npm run lint
 npm run build
 ```
 
-`npm run build` creates the content snapshot, type-checks the app, and builds the static site. Set `SITE_URL` to an HTTPS origin to generate persona/project social-preview stubs and a sitemap. The generated snapshot and `dist/` output are build artifacts.
+`npm run build` creates the content snapshot, type-checks the app, and builds the static site. Set `SITE_URL` to an HTTPS origin to generate persona/project/article social-preview stubs and a sitemap. The generated snapshot and `dist/` output are build artifacts.
 
 ## Supabase setup
 
 1. Create a Supabase project and a single administrator Auth user.
-2. Replace `PASTE-YOUR-ADMIN-UUID-HERE` in `supabase/migrations/001_portfolio_schema.sql` with the administrator's Auth UID, then apply the migration once in the SQL Editor.
-3. Disable public sign-ups and enable MFA. The browser only uses the publishable key; RLS policies are the write boundary.
-4. Configure Edge Function secrets: `SITE_ORIGIN=https://manish5476.github.io`, `ADMIN_UID`, and `IP_SALT`; optionally `RESEND_API_KEY`, `MAIL_FROM`, and `MAIL_TO`. Configure `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN` for publish dispatch. For private repository import, configure a separate `GH_REPOSITORIES_TOKEN` fine-grained GitHub token with **Metadata: read-only** access to only the repositories you want to import.
-5. Deploy `submit-inquiry`, `track`, `trigger-publish`, and `github-repositories` with the Supabase CLI. Test anonymous RLS behavior before entering real content.
+2. Replace `PASTE-YOUR-ADMIN-UUID-HERE` in `supabase/migrations/001_portfolio_schema.sql` with the administrator's Auth UID, then apply `001_portfolio_schema.sql` in the SQL Editor.
+3. Apply `supabase/migrations/002_blog_posts.sql` in the SQL Editor to enable the managed blog. If migration 001 is already installed, apply only migration 002; do not rerun 001.
+4. Disable public sign-ups and enable MFA. The browser only uses the publishable key; RLS policies are the write boundary.
+5. Configure Edge Function secrets: `SITE_ORIGIN=https://manish5476.github.io`, `ADMIN_UID`, and `IP_SALT`; optionally `RESEND_API_KEY`, `MAIL_FROM`, and `MAIL_TO`. Configure `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN` for publish dispatch. For private repository import, configure a separate `GH_REPOSITORIES_TOKEN` fine-grained GitHub token with **Metadata: read-only** access to only the repositories you want to import.
+6. Deploy `submit-inquiry`, `track`, `trigger-publish`, and `github-repositories` with the Supabase CLI. Test anonymous RLS behavior before entering real content.
 
 The GitHub repository picker calls the `github-repositories` Edge Function. Create a fine-grained PAT under GitHub **Settings → Developer settings → Personal access tokens**, grant only **Metadata: read-only**, and select only the repositories the picker should see. Store it as the Supabase Edge Function secret `GH_REPOSITORIES_TOKEN`; never add it to `.env`, GitHub Pages variables, or browser code. The function verifies the Supabase admin UID and returns repository metadata only. Deploy it after setting the secret.
 
@@ -37,7 +38,7 @@ The authenticated admin is at `/#/admin`. Theme editing validates light/dark tex
 
 Project editing is grouped into responsive sections. Case-study, architecture, and retrospective notes use a Markdown toolbar with write/split/preview modes, outline insertion, word counts, and a sanitized live preview.
 
-Profile settings support GitHub, LinkedIn, and X plus any number of labeled HTTP(S) links; saved links appear on the public profile card and contact section. Admin sections are grouped in a desktop sidebar and switch to horizontally scrollable groups on smaller screens.
+Profile settings edit the default persona's homepage headline, subtitle, and introduction, plus identity, availability, contact, SEO, and public-link details. The Writing / blog admin section supports drafts, scheduled or immediate publishing, image uploads, tags, and sanitized Markdown article pages. Published posts appear in the homepage's persona-ordered Writing section; drafts remain private under RLS. Admin sections are grouped in a desktop sidebar and switch to horizontally scrollable groups on smaller screens.
 
 The Revisions section restores prior updates/deletions for themes, personas, projects, experience, skills, and testimonials. The Media & backups section lists files in the signed-in admin's storage folders, identifies files not referenced by portfolio records, and offers deletion only after confirmation. JSON import is a non-destructive merge by row ID; it does not delete records absent from the file. Backups exclude inquiries, traffic analytics, and the actual bytes of uploaded files.
 

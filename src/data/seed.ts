@@ -35,7 +35,7 @@ export const seedContent: PortfolioContent = {
       subheadline: 'Full-stack, mobile, and cloud engineering.',
       bio: 'I build scalable applications, polished mobile experiences, and reliable cloud infrastructure.',
       pinned_project_slugs: ['tripsplit', 'apex-infinity'],
-      section_order: ['proof', 'work', 'about', 'skills'],
+      section_order: ['proof', 'work', 'about', 'skills', 'blog'],
       is_published: true,
       is_unlisted: false,
       expires_at: null,
@@ -101,4 +101,5 @@ export const seedContent: PortfolioContent = {
   education: [],
   certifications: [],
   testimonials: [],
+  blogPosts: [],
 };

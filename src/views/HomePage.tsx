@@ -7,7 +7,8 @@ import { safeHttpUrl } from '../lib/utils';
 import { orderByPinned, resolvePersona } from '../lib/persona';
 import { applyTheme } from '../lib/theme';
 import { seedContent } from '../data/seed';
-import type { PortfolioContent, Project } from '../types';
+import type { BlogPost, PortfolioContent, Project } from '../types';
+import { BlogPostCard } from './BlogPostCard';
 
 function useContent() {
   const [content, setContent] = useState<PortfolioContent>(seedContent);
@@ -125,17 +126,25 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   );
 }
 
-function TopNav({ dark, onThemeToggle }: { dark: boolean; onThemeToggle: () => void }) {
+function TopNav({ dark, name, availability, hasWriting, onThemeToggle }: {
+  dark: boolean;
+  name: string;
+  availability: string;
+  hasWriting: boolean;
+  onThemeToggle: () => void;
+}) {
+  const initial = name.trim().charAt(0).toUpperCase() || 'M';
   return (
     <header className="topbar">
-      <a className="wordmark" href="#top" aria-label="Manish, home"><span className="wordmark-dot" />M.</a>
+      <a className="wordmark" href="#top" aria-label={`${name}, home`}><span className="wordmark-dot" />{initial}.</a>
       <nav className="desktop-nav" aria-label="Main navigation">
         <a href="#work">Selected work</a>
         <a href="#about">About</a>
         <a href="#skills">Toolkit</a>
+        {hasWriting && <Link to="/blog">Writing</Link>}
       </nav>
       <div className="nav-actions">
-        <span className="availability"><i aria-hidden="true" />Open to building</span>
+        <span className="availability"><i aria-hidden="true" />{availability || 'Open to work'}</span>
         <button className="icon-button theme-toggle" onClick={onThemeToggle} aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}>
           {dark ? '☼' : '◐'}
         </button>
@@ -145,9 +154,10 @@ function TopNav({ dark, onThemeToggle }: { dark: boolean; onThemeToggle: () => v
   );
 }
 
-function IdentityCard({ name, role, links, avatarUrl }: {
+function IdentityCard({ name, role, availability, links, avatarUrl }: {
   name: string;
   role: string;
+  availability: string;
   links: PortfolioContent['config']['links'];
   avatarUrl?: string | null;
 }) {
@@ -179,7 +189,7 @@ function IdentityCard({ name, role, links, avatarUrl }: {
           <div className="card-glass-shape" aria-hidden="true" />
           <div className="identity-top">
             <span className="identity-chip">DIGITAL BUILDER / 001</span>
-            <span className="identity-live"><i aria-hidden="true" />IN THE WORK</span>
+            <span className="identity-live"><i aria-hidden="true" />{availability || 'OPEN TO WORK'}</span>
           </div>
           <div className="identity-monogram" aria-hidden="true">{initial}<span>.</span></div>
           <div className="identity-bottom">
@@ -249,6 +259,7 @@ function Hero({ content, persona }: { content: PortfolioContent; persona: Return
           <IdentityCard
             name={content.config.full_name}
             role={content.config.role_title}
+            availability={content.config.availability}
             links={content.config.links}
             avatarUrl={safeHttpUrl(content.config.avatar_url)}
           />
@@ -376,6 +387,20 @@ function TestimonialsSection({ content }: { content: PortfolioContent }) {
   </section>;
 }
 
+function BlogSection({ posts }: { posts: BlogPost[] }) {
+  if (!posts.length) return null;
+  return <section className="section-wrap writing-section" id="writing">
+    <div className="section-heading">
+      <div><Eyebrow>FIELD NOTES / WRITING</Eyebrow><h2>Ideas worth building on.</h2></div>
+      <p>Thoughts on engineering, product decisions, and the details behind the work.</p>
+    </div>
+    <div className="blog-grid">
+      {posts.slice(0, 3).map((post, index) => <BlogPostCard post={post} index={index} key={post.id} />)}
+    </div>
+    {posts.length > 3 && <Link className="writing-archive-link" to="/blog">Explore all writing <span aria-hidden="true">↗</span></Link>}
+  </section>;
+}
+
 function ContactSection({ content, persona, campaign }: {
   content: PortfolioContent;
   persona: string;
@@ -385,6 +410,7 @@ function ContactSection({ content, persona, campaign }: {
   const [formState, setFormState] = useState('');
   const [busy, setBusy] = useState(false);
   const githubUrl = safeHttpUrl(content.config.links.github);
+  const calendarUrl = safeHttpUrl(content.config.calendar_url);
   const publicLinks = getPublicLinks(content.config.links);
   const copyGithub = async () => {
     const url = githubUrl;
@@ -444,7 +470,10 @@ function ContactSection({ content, persona, campaign }: {
   return <section className="contact-section" id="contact"><div className="section-wrap contact-inner">
     <Eyebrow>05 / NEXT STEP</Eyebrow><h2>Have something<br /><em>good to build?</em></h2>
     <p>I'm always interested in thoughtful products, meaningful engineering challenges, and good people to work with.</p>
+    {content.config.location && <p className="contact-location">Based in {content.config.location}</p>}
     <div className="contact-actions">
+      {content.config.email && <a className="button button-quiet" href={`mailto:${content.config.email}`}>Email me <span aria-hidden="true">↗</span></a>}
+      {calendarUrl && <a className="button button-quiet" href={calendarUrl} target="_blank" rel="noreferrer">Schedule a call <span aria-hidden="true">↗</span></a>}
       {publicLinks.map((link, index) => <a
         className={`button ${link.label === 'GitHub' ? 'button-primary' : 'button-quiet'}`}
         href={link.url}
@@ -582,6 +611,7 @@ export function HomePage() {
       education: 'credentials',
       certifications: 'credentials',
       testimonials: 'testimonials',
+      blog: 'blog',
     };
     const requested = persona?.section_order.length
       ? persona.section_order
@@ -593,6 +623,7 @@ export function HomePage() {
       skills: <SkillsSection content={content} pinnedSkillIds={persona?.pinned_skill_ids ?? []} />,
       credentials: <CredentialsSection content={content} />,
       testimonials: <TestimonialsSection content={content} />,
+      blog: <BlogSection posts={content.blogPosts} />,
     };
     const seen = new Set<string>();
     return requested.flatMap((section) => {
@@ -621,22 +652,30 @@ export function HomePage() {
   }, [refreshed, slug, persona?.slug, searchParams]);
 
   useEffect(() => {
-    document.title = `${content.config.full_name} — ${persona?.label ?? 'Portfolio'}`;
-    return () => { document.title = 'Manish — Software Engineer & Builder'; };
-  }, [content.config.full_name, persona?.label]);
+    document.title = content.config.seo_title?.trim() || `${content.config.full_name} — ${persona?.label ?? 'Portfolio'}`;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const previousDescription = description?.content;
+    if (description && content.config.seo_description?.trim()) {
+      description.content = content.config.seo_description.trim();
+    }
+    return () => {
+      document.title = 'Manish — Software Engineer & Builder';
+      if (description && previousDescription !== undefined) description.content = previousDescription;
+    };
+  }, [content.config.full_name, content.config.seo_title, content.config.seo_description, persona?.label]);
 
   return <div className={`site-shell ${tldr ? 'tldr-mode' : ''}`}>
     <a className="skip-link" href="#main">Skip to content</a>
-    <TopNav dark={dark} onThemeToggle={toggleTheme} />
+    <TopNav dark={dark} name={content.config.full_name} availability={content.config.availability} hasWriting={content.blogPosts.length > 0} onThemeToggle={toggleTheme} />
     <main id="main">
       <Hero content={content} persona={persona} />
       {orderedSections}
       <ContactSection content={content} persona={persona?.slug ?? 'engineer'} campaign={searchParams.get('c')} />
     </main>
-    <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link>
+    <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />{content.config.full_name.trim().charAt(0).toUpperCase() || 'M'}.</Link>
       <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button><Link className="footer-mode" to="/admin">Admin</Link>
       <span>{refreshed ? 'CONTENT UP TO DATE' : 'LOADING LIVE CONTENT'} <i className={`sync-dot ${refreshed ? 'synced' : ''}`} /></span></footer>
-    <nav className="mobile-dock" aria-label="Quick links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Toolkit</a><a href="#contact">Contact</a></nav>
+    <nav className="mobile-dock" aria-label="Quick links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Toolkit</a>{content.blogPosts.length > 0 && <Link to="/blog">Writing</Link>}<a href="#contact">Contact</a></nav>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} projects={projects} />
   </div>;
 }

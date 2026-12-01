@@ -1,6 +1,6 @@
 import { seedContent } from '../data/seed';
 import type { Json } from './database.types';
-import type { PortfolioContent, Project } from '../types';
+import type { BlogPost, PortfolioContent, Project } from '../types';
 import { supabase } from './supabase';
 import { normalizeThemeTokens } from './theme';
 
@@ -65,6 +65,7 @@ export async function loadContent(): Promise<PortfolioContent> {
           ...theme,
           tokens: normalizeThemeTokens(theme.tokens),
         })),
+        blogPosts: loaded.blogPosts ?? [],
         personas: loaded.personas.map((persona) => ({
           ...persona,
           experience_overrides: parseExperienceOverrides(persona.experience_overrides),
@@ -76,7 +77,7 @@ export async function loadContent(): Promise<PortfolioContent> {
   }
   if (!supabase) return snapshot;
 
-  const [configResult, themesResult, projectsResult, skillsResult, experiencesResult, personasResult, educationResult, certificationsResult, testimonialsResult] =
+  const [configResult, themesResult, projectsResult, skillsResult, experiencesResult, personasResult, educationResult, certificationsResult, testimonialsResult, blogPostsResult] =
     await Promise.all([
       supabase.from('site_config').select('*').eq('id', 1).maybeSingle(),
       supabase.from('themes').select('*').order('name'),
@@ -87,6 +88,7 @@ export async function loadContent(): Promise<PortfolioContent> {
       supabase.from('education').select('*').eq('is_visible', true).order('sort_order'),
       supabase.from('certifications').select('*').eq('is_visible', true).order('sort_order'),
       supabase.from('testimonials').select('*').eq('is_visible', true).order('sort_order'),
+      supabase.from('blog_posts').select('*').eq('is_published', true).lte('published_at', new Date().toISOString()).order('published_at', { ascending: false }),
     ]);
 
   const errors = [
@@ -99,6 +101,7 @@ export async function loadContent(): Promise<PortfolioContent> {
     educationResult.error,
     certificationsResult.error,
     testimonialsResult.error,
+    blogPostsResult.error,
   ].filter(Boolean);
 
   if (errors.length > 0) {
@@ -110,6 +113,10 @@ export async function loadContent(): Promise<PortfolioContent> {
     ...project,
     metrics: parseMetrics(project.metrics),
   })) satisfies Project[];
+  const blogPosts = (blogPostsResult.data ?? []).map((post) => ({
+    ...post,
+    tags: post.tags ?? [],
+  })) satisfies BlogPost[];
   const projectSlugById = new Map(projects.map((project) => [project.id, project.slug]));
   return {
     config: configResult.data
@@ -169,5 +176,6 @@ export async function loadContent(): Promise<PortfolioContent> {
     education: educationResult.data ?? [],
     certifications: certificationsResult.data ?? [],
     testimonials: testimonialsResult.data ?? [],
+    blogPosts,
   };
 }

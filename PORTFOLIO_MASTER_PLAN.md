@@ -50,7 +50,7 @@
 | G6 | Free to run, safe to run | GitHub Pages + Supabase free tier, RLS on every table, no secrets in the repo |
 | G7 | Honest | Personas change emphasis and wording, never facts (companies, titles, dates, skills you lack) |
 
-**Non-goals for v1:** blog/CMS for articles, multi-user collaboration, payments, server-side rendering, WebGL scenes.
+**Initial non-goals:** a blog/CMS for articles (later added as an admin-managed Writing section with image covers and published article routes), multi-user collaboration, payments, server-side rendering, WebGL scenes.
 
 ## 2. HOW A HIRING MANAGER READS THE PAGE (THE HR LENS)
 
