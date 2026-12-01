@@ -106,6 +106,13 @@ export function RevisionHistorySection() {
         failure = result.error?.message ?? (!result.data ? 'The revision target no longer exists.' : null);
         break;
       }
+      case 'blog_posts': {
+        const result = revision.operation === 'DELETE'
+          ? await supabase.from('blog_posts').insert(payload as Database['public']['Tables']['blog_posts']['Insert']).select('id').single()
+          : await supabase.from('blog_posts').update(payload as Database['public']['Tables']['blog_posts']['Update']).eq('id', revision.row_id).select('id').maybeSingle();
+        failure = result.error?.message ?? (!result.data ? 'The revision target no longer exists.' : null);
+        break;
+      }
     }
     setBusyId(null);
     if (failure) setError(failure);
@@ -116,7 +123,7 @@ export function RevisionHistorySection() {
   }
 
   return <section className="admin-operations">
-    <div className="admin-section-intro"><p className="eyebrow">CHANGE HISTORY</p><h2>Revisions</h2><p>Snapshots are recorded before edits and deletes for themes, personas, projects, experience, skills, and testimonials. Restoring is admin-only and creates a new revision.</p></div>
+    <div className="admin-section-intro"><p className="eyebrow">CHANGE HISTORY</p><h2>Revisions</h2><p>Snapshots are recorded before edits and deletes for themes, personas, projects, blog posts, experience, skills, and testimonials. Restoring is admin-only and creates a new revision.</p></div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {message && <p className="admin-success" role="status">{message}</p>}
     {loading ? <p className="admin-empty">Loading revisions…</p> : revisions.length === 0

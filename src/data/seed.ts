@@ -3,12 +3,12 @@ import type { ThemeTokens } from '../lib/theme';
 
 const seedThemeTokens: ThemeTokens = {
   light: {
-    bg: '#f4f3ee', ink: '#181a20', ink2: '#535862', ink3: '#7d828b',
-    accent: '#128d7e', accentInk: '#181a20', surface: '#ffffff', surfaceSolid: '#ffffff',
+    bg: '#f4f3ee', ink: '#181a20', ink2: '#535862', ink3: '#5d626b',
+    accent: '#0f7a6d', accentInk: '#ffffff', surface: '#ffffff', surfaceSolid: '#ffffff',
   },
   dark: {
-    bg: '#111315', ink: '#f2f1ec', ink2: '#b4b8c0', ink3: '#858b96',
-    accent: '#50c8b7', accentInk: '#f2f1ec', surface: '#191c21', surfaceSolid: '#191c21',
+    bg: '#111315', ink: '#f2f1ec', ink2: '#b4b8c0', ink3: '#9096a1',
+    accent: '#50c8b7', accentInk: '#06120f', surface: '#191c21', surfaceSolid: '#191c21',
   },
 };
 

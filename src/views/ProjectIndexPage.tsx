@@ -1,23 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadContent } from '../lib/content';
+import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
 import { seedContent } from '../data/seed';
-import type { Project } from '../types';
+import type { PortfolioContent, Project } from '../types';
 import { ProjectCard } from './ProjectCard';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 export function ProjectIndexPage() {
+  const [content, setContent] = useState<PortfolioContent>(seedContent);
   const [projects, setProjects] = useState<Project[]>(seedContent.projects);
   const [author, setAuthor] = useState(seedContent.config.full_name);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [dark, toggleTheme] = useThemeMode(resolveActiveTheme(content)?.tokens);
 
   useEffect(() => {
     let active = true;
-    loadContent().then((content) => {
+    loadContent().then((next) => {
       if (!active) return;
-      setProjects(content.projects.filter((project) => project.is_visible));
-      setAuthor(content.config.full_name);
+      setContent(next);
+      setProjects(next.projects.filter((project) => project.is_visible));
+      setAuthor(next.config.full_name);
       setLoading(false);
     }).catch((loadError: unknown) => {
       console.error('Project archive refresh failed:', loadError);
@@ -50,7 +55,10 @@ export function ProjectIndexPage() {
       <Link className="wordmark" to="/" aria-label={`${author.trim() || 'Portfolio'}, home`}>
         <span className="wordmark-dot" /><span className="wordmark-label">{author.trim() || 'Portfolio'}</span>
       </Link>
-      <Link className="text-link" to="/">← Back to portfolio</Link>
+      <div className="case-nav-actions">
+        <ThemeToggleButton dark={dark} onToggle={toggleTheme} />
+        <Link className="text-link" to="/">← Back to portfolio</Link>
+      </div>
     </header>
     <section className="section-wrap work-archive">
       <div className="section-heading">

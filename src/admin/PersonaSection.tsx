@@ -329,6 +329,7 @@ export function PersonaSection() {
         <label className="admin-checkbox-field"><input type="checkbox" checked={draft.is_published} onChange={(event) => setDraft((current) => ({ ...current, is_published: event.target.checked }))} /><span>Published</span></label>
         <label className="admin-checkbox-field"><input type="checkbox" checked={draft.is_unlisted} onChange={(event) => setDraft((current) => ({ ...current, is_unlisted: event.target.checked }))} /><span>Unlisted (share-link only)</span></label>
       </div>
+      <p className="admin-help">Unlisted hides a persona from search engines and the sitemap, but published personas remain readable via the public API—avoid putting private information in them.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Save persona'}</button><button className="button button-quiet" type="button" onClick={() => setEditorOpen(false)}>Cancel</button></div>
     </form>

@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useThemeMode } from '../lib/useThemeMode';
 
 export function NotFoundPage() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const canGoBack = window.history.length > 1;
+  useThemeMode(undefined);
 
   useEffect(() => {
     const previousTitle = document.title;

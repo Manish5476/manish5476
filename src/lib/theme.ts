@@ -25,9 +25,9 @@ const lightDefaults: Palette = {
   bg: '#f4f3ee',
   ink: '#181a20',
   ink2: '#535862',
-  ink3: '#7d828b',
-  accent: '#128d7e',
-  accentInk: '#181a20',
+  ink3: '#5d626b',
+  accent: '#0f7a6d',
+  accentInk: '#ffffff',
   surface: '#ffffff',
   surfaceSolid: '#ffffff',
 };
@@ -36,9 +36,9 @@ const darkDefaults: Palette = {
   bg: '#111315',
   ink: '#f2f1ec',
   ink2: '#b4b8c0',
-  ink3: '#858b96',
+  ink3: '#9096a1',
   accent: '#50c8b7',
-  accentInk: '#f2f1ec',
+  accentInk: '#06120f',
   surface: '#191c21',
   surfaceSolid: '#191c21',
 };
@@ -62,7 +62,7 @@ function parsePalette(value: unknown, fallback: Palette): Palette {
   if (!isRecord(value)) return fallback;
   const palette = { ...fallback };
   for (const [key, field] of Object.entries(tokenToField) as Array<[keyof typeof tokenToField, keyof Palette]>) {
-    const color = value[key];
+    const color = value[key] ?? value[field];
     if (typeof color === 'string' && /^#[\da-f]{6}$/i.test(color)) palette[field] = color.toLowerCase();
   }
   return palette;

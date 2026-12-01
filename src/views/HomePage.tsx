@@ -5,11 +5,12 @@ import { loadContent } from '../lib/content';
 import { track } from '../lib/track';
 import { safeHttpUrl } from '../lib/utils';
 import { orderByPinned, resolvePersona } from '../lib/persona';
-import { applyTheme } from '../lib/theme';
+import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
 import { seedContent } from '../data/seed';
 import type { BlogPost, PortfolioContent, Project } from '../types';
 import { BlogPostCard } from './BlogPostCard';
 import { ProjectCard } from './ProjectCard';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 function useContent() {
   const [content, setContent] = useState<PortfolioContent>(seedContent);
@@ -33,29 +34,6 @@ function useContent() {
   }, []);
 
   return { content, refreshed };
-}
-
-function useTheme(tokens: PortfolioContent['themes'][number]['tokens'] | undefined) {
-  const [dark, setDark] = useState(() => {
-    try {
-      const saved = localStorage.getItem('portfolio-theme');
-      if (saved === 'dark' || saved === 'light') return saved === 'dark';
-      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    applyTheme(tokens, dark);
-    try {
-      localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light');
-    } catch {
-      // Theme preference remains usable when storage is unavailable.
-    }
-  }, [dark, tokens]);
-
-  return [dark, () => setDark((value) => !value)] as const;
 }
 
 function useScrollSpy(sectionIds: string[]) {
@@ -189,6 +167,7 @@ function TopNav({
   activeSection,
   onThemeToggle,
   onOpenPalette,
+  onOpenContact,
 }: {
   dark: boolean;
   name: string;
@@ -197,6 +176,7 @@ function TopNav({
   activeSection: string;
   onThemeToggle: () => void;
   onOpenPalette: () => void;
+  onOpenContact: () => void;
 }) {
   const brandName = name.trim() || 'Portfolio';
   return (
@@ -230,15 +210,15 @@ function TopNav({
         >
           <span>⌘K</span>
         </button>
-        <button
-          type="button"
-          className="icon-button theme-toggle"
-          onClick={onThemeToggle}
-          aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}
+        <ThemeToggleButton dark={dark} onToggle={onThemeToggle} />
+        <a
+          className="nav-cta"
+          href="#contact"
+          onClick={(event) => {
+            scrollToAnchor(event);
+            onOpenContact();
+          }}
         >
-          {dark ? '☼' : '◐'}
-        </button>
-        <a className="nav-cta" href="#contact" onClick={scrollToAnchor}>
           Let's talk <span aria-hidden="true">↗</span>
         </a>
       </div>
@@ -407,17 +387,20 @@ function Hero({
   content,
   persona,
   isCustomPersona,
+  campaign,
   totalSections,
 }: {
   content: PortfolioContent;
   persona: ReturnType<typeof resolvePersona>;
   isCustomPersona: boolean;
+  campaign: string | null;
   totalSections: number;
 }) {
   const roles = content.config.role_title
     .split('·')
     .map((item) => item.trim())
     .filter(Boolean);
+  const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
 
   return (
     <section className="hero section-wrap" id="top">
@@ -439,7 +422,7 @@ function Hero({
           <a className="button button-primary" href="#work" onClick={scrollToAnchor}>
             Explore selected work <span aria-hidden="true">↓</span>
           </a>
-          <Link className="button button-quiet" to={`/resume/${persona?.slug ?? 'engineer'}`}>
+          <Link className="button button-quiet" to={resumePath}>
             Printable résumé <span aria-hidden="true">↗</span>
           </Link>
         </div>
@@ -801,18 +784,21 @@ function ContactSection({
   persona,
   campaign,
   sectionIndex,
+  onContactOpen,
 }: {
   content: PortfolioContent;
   persona: string;
   campaign: string | null;
   sectionIndex: number;
+  onContactOpen: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const [formState, setFormState] = useState('');
+  const [formState, setFormState] = useState<{ text: string; isError?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const githubUrl = safeHttpUrl(content.config.links.github);
   const calendarUrl = safeHttpUrl(content.config.calendar_url);
   const publicLinks = getPublicLinks(content.config.links);
+  const contactEmail = content.config.email?.trim() || null;
 
   const copyGithub = async () => {
     const url = githubUrl;
@@ -823,22 +809,28 @@ function ContactSection({
       window.setTimeout(() => setCopied(false), 1800);
     } catch (error) {
       console.error('Unable to copy the profile link:', error);
-      setFormState('Copy failed. Open the GitHub link directly instead.');
+      setFormState({ text: 'Copy failed. Open the GitHub link directly instead.', isError: true });
     }
   };
 
   async function submitInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    onContactOpen();
     const form = event.currentTarget;
     const values = new FormData(form);
     const url = import.meta.env.VITE_SUPABASE_URL;
     const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) {
-      setFormState('The contact form is not connected yet. Please use one of the public links for now.');
+      setFormState({
+        text: contactEmail
+          ? 'The contact form is not connected yet. Email directly or use one of the public links above.'
+          : 'The contact form is not connected yet. Please use one of the public links for now.',
+        isError: true,
+      });
       return;
     }
     setBusy(true);
-    setFormState('');
+    setFormState(null);
     try {
       const response = await fetch(`${url}/functions/v1/submit-inquiry`, {
         method: 'POST',
@@ -854,18 +846,23 @@ function ContactSection({
       });
       const result = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) {
-        setFormState(
-          result.error === 'rate_limited'
-            ? 'Too many messages were sent. Please try again later.'
-            : 'Your message could not be sent. Please try again or use one of the public links.',
-        );
+        setFormState({
+          text:
+            result.error === 'rate_limited'
+              ? 'Too many messages were sent. Please try again later.'
+              : 'Your message could not be sent right now. Please try again or reach out directly below.',
+          isError: true,
+        });
         return;
       }
       form.reset();
-      setFormState('Thanks — your message has been received.');
+      setFormState({ text: 'Thanks — your message has been received.' });
     } catch (error) {
       console.error('Contact form request failed:', error);
-      setFormState('The message could not be sent. Please try again or use one of the public links.');
+      setFormState({
+        text: 'The message could not be sent right now. Please reach out directly using email or the public links.',
+        isError: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -885,13 +882,13 @@ function ContactSection({
         </p>
         {content.config.location && <p className="contact-location">Based in {content.config.location}</p>}
         <div className="contact-actions">
-          {content.config.email && (
-            <a className="button button-quiet" href={`mailto:${content.config.email}`}>
+          {contactEmail && (
+            <a className="button button-quiet" href={`mailto:${contactEmail}`} onClick={onContactOpen}>
               Email me <span aria-hidden="true">↗</span>
             </a>
           )}
           {calendarUrl && (
-            <a className="button button-quiet" href={calendarUrl} target="_blank" rel="noreferrer">
+            <a className="button button-quiet" href={calendarUrl} target="_blank" rel="noreferrer" onClick={onContactOpen}>
               Schedule a call <span aria-hidden="true">↗</span>
             </a>
           )}
@@ -912,7 +909,11 @@ function ContactSection({
             </button>
           )}
         </div>
-        <form className="contact-form" onSubmit={(event) => void submitInquiry(event)}>
+        <form
+          className="contact-form"
+          onFocusCapture={onContactOpen}
+          onSubmit={(event) => void submitInquiry(event)}
+        >
           <div className="contact-form-row">
             <label>
               Your name
@@ -937,12 +938,30 @@ function ContactSection({
             </button>
             {formState && (
               <span className="contact-form-status" role="status">
-                {formState}
+                {formState.text}{' '}
+                {formState.isError && contactEmail && (
+                  <>
+                    Direct email:{' '}
+                    <a href={`mailto:${contactEmail}`} onClick={onContactOpen}>
+                      {contactEmail}
+                    </a>
+                  </>
+                )}
               </span>
             )}
           </div>
         </form>
-        <span className="contact-note">Your message is used only to respond to your inquiry.</span>
+        <span className="contact-note">
+          Your message is used only to respond to your inquiry.
+          {contactEmail && (
+            <>
+              {' '}Prefer email?{' '}
+              <a href={`mailto:${contactEmail}`} onClick={onContactOpen}>
+                {contactEmail}
+              </a>
+            </>
+          )}
+        </span>
       </div>
     </section>
   );
@@ -1129,15 +1148,14 @@ export function HomePage() {
   const [tldr, setTldr] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const trackedView = useRef(false);
+  const trackedContactOpen = useRef(false);
 
   const persona = useMemo(
     () => resolvePersona(slug, content.personas, content.config.active_persona_id),
     [slug, content.personas, content.config.active_persona_id],
   );
-  const selectedTheme =
-    content.themes.find((theme) => theme.id === (persona?.theme_id ?? content.config.active_theme_id)) ??
-    content.themes[0];
-  const [dark, toggleTheme] = useTheme(selectedTheme?.tokens);
+  const selectedTheme = resolveActiveTheme(content, persona);
+  const [dark, toggleTheme] = useThemeMode(selectedTheme?.tokens);
 
   const projects = useMemo(() => {
     const visible = content.projects.filter((project) => project.is_visible);
@@ -1223,11 +1241,18 @@ export function HomePage() {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
+  const campaign = searchParams.get('c');
+  const notifyContactOpen = useCallback(() => {
+    if (trackedContactOpen.current) return;
+    trackedContactOpen.current = true;
+    void track('contact_open', { persona: slug ?? persona?.slug, campaign });
+  }, [slug, persona?.slug, campaign]);
+
   useEffect(() => {
     if (!refreshed || trackedView.current) return;
     trackedView.current = true;
-    void track('view', { persona: slug ?? persona?.slug, campaign: searchParams.get('c') ?? undefined });
-  }, [refreshed, slug, persona?.slug, searchParams]);
+    void track('view', { persona: slug ?? persona?.slug, campaign });
+  }, [refreshed, slug, persona?.slug, campaign]);
 
   useEffect(() => {
     document.title = content.config.seo_title?.trim() || `${content.config.full_name} — ${persona?.label ?? 'Portfolio'}`;
@@ -1256,20 +1281,23 @@ export function HomePage() {
         activeSection={activeSection}
         onThemeToggle={toggleTheme}
         onOpenPalette={() => setPaletteOpen(true)}
+        onOpenContact={notifyContactOpen}
       />
       <main id="main">
         <Hero
           content={content}
           persona={persona}
           isCustomPersona={Boolean(slug)}
+          campaign={campaign}
           totalSections={contactSectionIndex}
         />
         {orderedSections}
         <ContactSection
           content={content}
           persona={persona?.slug ?? 'engineer'}
-          campaign={searchParams.get('c')}
+          campaign={campaign}
           sectionIndex={contactSectionIndex}
+          onContactOpen={notifyContactOpen}
         />
       </main>
       <footer className="site-footer section-wrap">
@@ -1305,7 +1333,14 @@ export function HomePage() {
           Toolkit
         </a>
         {content.blogPosts.length > 0 && <Link to="/blog">Writing</Link>}
-        <a href="#contact" className={activeSection === 'contact' ? 'is-active' : undefined} onClick={scrollToAnchor}>
+        <a
+          href="#contact"
+          className={activeSection === 'contact' ? 'is-active' : undefined}
+          onClick={(event) => {
+            scrollToAnchor(event);
+            notifyContactOpen();
+          }}
+        >
           Contact
         </a>
       </nav>

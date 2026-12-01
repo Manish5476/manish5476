@@ -1,6 +1,6 @@
 import type { Json } from './database.types';
 
-export type VersionedTable = 'themes' | 'personas' | 'projects' | 'experiences' | 'skills' | 'testimonials';
+export type VersionedTable = 'themes' | 'personas' | 'projects' | 'experiences' | 'skills' | 'testimonials' | 'blog_posts';
 
 const fields: Record<VersionedTable, string[]> = {
   themes: ['id', 'name', 'slug', 'layout', 'tokens'],
@@ -9,6 +9,7 @@ const fields: Record<VersionedTable, string[]> = {
   experiences: ['id', 'company', 'role', 'location', 'start_date', 'end_date', 'is_current', 'bullets', 'tags', 'is_visible', 'sort_order'],
   skills: ['id', 'name', 'category', 'proficiency', 'years', 'is_visible', 'sort_order'],
   testimonials: ['id', 'author', 'role', 'company', 'quote', 'avatar_url', 'source_url', 'is_visible', 'sort_order'],
+  blog_posts: ['id', 'slug', 'title', 'excerpt', 'body_md', 'cover_url', 'cover_alt', 'tags', 'published_at', 'is_published'],
 };
 
 const required: Record<VersionedTable, string[]> = {
@@ -18,6 +19,7 @@ const required: Record<VersionedTable, string[]> = {
   experiences: ['company', 'role'],
   skills: ['name'],
   testimonials: ['author', 'quote'],
+  blog_posts: ['slug', 'title'],
 };
 
 export function buildRestorePayload(tableName: string, rowId: string, value: Json): Record<string, Json | undefined> | null {

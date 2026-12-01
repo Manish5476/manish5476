@@ -6,6 +6,7 @@ export type Persona = {
   headline: string;
   subheadline: string;
   bio: string;
+  resume_url?: string | null;
   pinned_project_slugs: string[];
   pinned_skill_ids?: string[];
   section_order: string[];

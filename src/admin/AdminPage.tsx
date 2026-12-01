@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Database, Json } from '../lib/database.types';
+import { normalizeThemeTokens, type Theme } from '../lib/theme';
+import { useThemeMode } from '../lib/useThemeMode';
 import { safeHttpUrl } from '../lib/utils';
 import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { ProfileSection } from './ProfileSection';
@@ -226,17 +228,13 @@ export function Component() {
   const mobileNavRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const hadMobileNavOpen = useRef(false);
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const saved = localStorage.getItem('portfolio-theme');
-      if (saved === 'dark') return true;
-      if (saved === 'light') return false;
-      return document.documentElement.dataset.mode === 'dark' || window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
-    } catch {
-      return document.documentElement.dataset.mode === 'dark' || window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
-    }
-  });
+  const [themes, setThemes] = useState<Theme[]>([]);
+  const [activeThemeId, setActiveThemeId] = useState<string | null>(null);
+  const activeTheme = useMemo(
+    () => themes.find((theme) => theme.id === activeThemeId) ?? themes[0],
+    [themes, activeThemeId],
+  );
+  const [darkMode, toggleDarkMode] = useThemeMode(activeTheme?.tokens);
   const activeSectionLabel = useMemo(
     () => adminSectionGroups.flatMap((group) => group.sections).find((section) => section.id === activeSection)?.label ?? 'Overview',
     [activeSection],
@@ -255,15 +253,6 @@ export function Component() {
       .filter((section) => `${section.label} ${section.group}`.toLowerCase().includes(commandQuery.trim().toLowerCase())),
     [commandQuery],
   );
-
-  useEffect(() => {
-    document.documentElement.dataset.mode = darkMode ? 'dark' : 'light';
-    try {
-      localStorage.setItem('portfolio-theme', darkMode ? 'dark' : 'light');
-    } catch {
-      return;
-    }
-  }, [darkMode]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 860px)');
@@ -345,10 +334,25 @@ export function Component() {
   useEffect(() => {
     if (!supabase || !user) return;
     let active = true;
-    supabase.from('site_config').select('full_name').eq('id', 1).maybeSingle().then(({ data, error: nameError }) => {
+    Promise.all([
+      supabase.from('site_config').select('full_name,active_theme_id').eq('id', 1).maybeSingle(),
+      supabase.from('themes').select('*').order('name'),
+    ]).then(([configResult, themesResult]) => {
       if (!active) return;
-      if (nameError) setError(nameError.message);
-      else setSiteName(data?.full_name?.trim() || 'Portfolio');
+      if (configResult.error) setError(configResult.error.message);
+      else {
+        setSiteName(configResult.data?.full_name?.trim() || 'Portfolio');
+        setActiveThemeId(configResult.data?.active_theme_id ?? null);
+      }
+      if (!themesResult.error && themesResult.data) {
+        setThemes(themesResult.data.map((row) => ({
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          layout: row.layout,
+          tokens: normalizeThemeTokens(row.tokens),
+        })));
+      }
     });
     setProjectsLoading(true);
     setError('');
@@ -604,7 +608,7 @@ export function Component() {
           <button className="admin-command-trigger" type="button" aria-keyshortcuts="Meta+K Control+K" onClick={() => { setCommandQuery(''); setCommandOpen(true); }}>
             <span>Quick command</span><kbd>⌘ K</kbd>
           </button>
-          <button className="admin-mode-toggle" type="button" aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`} title={`Switch to ${darkMode ? 'light' : 'dark'} mode`} onClick={() => setDarkMode((current) => !current)}>
+          <button className="admin-mode-toggle" type="button" aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`} title={`Switch to ${darkMode ? 'light' : 'dark'} mode`} onClick={toggleDarkMode}>
             {darkMode
               ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
               : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z" /></svg>}
@@ -642,7 +646,10 @@ export function Component() {
           {activeSection === 'certifications' && <AdminResourceSection resource="certifications" />}
           {activeSection === 'testimonials' && <AdminResourceSection resource="testimonials" />}
           {activeSection === 'personas' && <PersonaSection />}
-          {activeSection === 'themes' && <ThemeSection />}
+          {activeSection === 'themes' && <ThemeSection onThemesChange={(nextThemes, nextActiveId) => {
+            setThemes(nextThemes);
+            setActiveThemeId(nextActiveId || null);
+          }} />}
           {activeSection === 'jd-matcher' && <JDMatcherSection onCreated={() => setActiveSection('personas')} />}
           {activeSection === 'revisions' && <RevisionHistorySection />}
           {activeSection === 'media-backups' && <MediaBackupSection userId={user.id} />}

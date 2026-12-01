@@ -12,6 +12,7 @@ type BackupTables = {
   education: Database['public']['Tables']['education']['Row'][];
   certifications: Database['public']['Tables']['certifications']['Row'][];
   testimonials: Database['public']['Tables']['testimonials']['Row'][];
+  blog_posts?: Database['public']['Tables']['blog_posts']['Row'][];
 };
 type PortfolioBackup = { format: 'manish-portfolio-content'; version: 1; exportedAt: string; tables: BackupTables };
 type AssetBucket = 'portfolio-media' | 'resumes';
@@ -32,10 +33,13 @@ function parseBackup(value: unknown): PortfolioBackup | null {
     !isRecord(value.tables)
   ) return null;
   const tables = value.tables;
-  const tableNames = ['site_config', 'themes', 'personas', 'projects', 'experiences', 'skills', 'education', 'certifications', 'testimonials'] as const;
-  if (!tableNames.every((name) => Array.isArray(tables[name]) && (tables[name] as unknown[]).every((row) =>
+  const requiredTables = ['site_config', 'themes', 'personas', 'projects', 'experiences', 'skills', 'education', 'certifications', 'testimonials'] as const;
+  if (!requiredTables.every((name) => Array.isArray(tables[name]) && (tables[name] as unknown[]).every((row) =>
     isRecord(row) && (name === 'site_config' ? typeof row.id === 'number' : typeof row.id === 'string'),
   ))) return null;
+  if (tables.blog_posts !== undefined && !(Array.isArray(tables.blog_posts) && tables.blog_posts.every((row) => isRecord(row) && typeof row.id === 'string'))) {
+    return null;
+  }
   return value as unknown as PortfolioBackup;
 }
 
@@ -93,14 +97,16 @@ export function MediaBackupSection({ userId }: { userId: string }) {
     let projects;
     let personas;
     let testimonials;
+    let blogPosts;
     let mediaFiles: ListedFile[] = [];
     let resumeFiles: ListedFile[] = [];
     try {
-      [config, projects, personas, testimonials, mediaFiles, resumeFiles] = await Promise.all([
+      [config, projects, personas, testimonials, blogPosts, mediaFiles, resumeFiles] = await Promise.all([
         client.from('site_config').select('avatar_url,og_image_url,logos').eq('id', 1).maybeSingle(),
         client.from('projects').select('cover_url,gallery_urls'),
         client.from('personas').select('resume_url'),
         client.from('testimonials').select('avatar_url'),
+        client.from('blog_posts').select('cover_url'),
         listStorageFiles('portfolio-media'),
         listStorageFiles('resumes'),
       ]);
@@ -109,7 +115,7 @@ export function MediaBackupSection({ userId }: { userId: string }) {
       setLoading(false);
       return;
     }
-    const failure = [config.error, projects.error, personas.error, testimonials.error].find(Boolean);
+    const failure = [config.error, projects.error, personas.error, testimonials.error, blogPosts.error].find(Boolean);
     if (failure) {
       setError(failure.message);
       setLoading(false);
@@ -133,6 +139,7 @@ export function MediaBackupSection({ userId }: { userId: string }) {
     }
     for (const persona of personas.data ?? []) addUsed(persona.resume_url);
     for (const testimonial of testimonials.data ?? []) addUsed(testimonial.avatar_url);
+    for (const post of blogPosts.data ?? []) addUsed(post.cover_url);
 
     const entries: MediaAsset[] = [];
     for (const [bucket, files] of [['portfolio-media', mediaFiles], ['resumes', resumeFiles]] as const) {
@@ -174,7 +181,7 @@ export function MediaBackupSection({ userId }: { userId: string }) {
     setBusy(true);
     setError('');
     setMessage('');
-    const [site_config, themes, personas, projects, experiences, skills, education, certifications, testimonials] = await Promise.all([
+    const [site_config, themes, personas, projects, experiences, skills, education, certifications, testimonials, blog_posts] = await Promise.all([
       supabase.from('site_config').select('*'),
       supabase.from('themes').select('*'),
       supabase.from('personas').select('*'),
@@ -184,8 +191,9 @@ export function MediaBackupSection({ userId }: { userId: string }) {
       supabase.from('education').select('*'),
       supabase.from('certifications').select('*'),
       supabase.from('testimonials').select('*'),
+      supabase.from('blog_posts').select('*'),
     ]);
-    const failure = [site_config.error, themes.error, personas.error, projects.error, experiences.error, skills.error, education.error, certifications.error, testimonials.error].find(Boolean);
+    const failure = [site_config.error, themes.error, personas.error, projects.error, experiences.error, skills.error, education.error, certifications.error, testimonials.error, blog_posts.error].find(Boolean);
     setBusy(false);
     if (failure) {
       setError(`Backup export failed: ${failure.message}`);
@@ -205,6 +213,7 @@ export function MediaBackupSection({ userId }: { userId: string }) {
         education: education.data ?? [],
         certifications: certifications.data ?? [],
         testimonials: testimonials.data ?? [],
+        blog_posts: blog_posts.data ?? [],
       },
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' }));
@@ -247,6 +256,7 @@ export function MediaBackupSection({ userId }: { userId: string }) {
       ['education', () => client.from('education').upsert(tables.education, { onConflict: 'id' })],
       ['certifications', () => client.from('certifications').upsert(tables.certifications, { onConflict: 'id' })],
       ['testimonials', () => client.from('testimonials').upsert(tables.testimonials, { onConflict: 'id' })],
+      ['blog posts', () => tables.blog_posts?.length ? client.from('blog_posts').upsert(tables.blog_posts, { onConflict: 'id' }) : Promise.resolve({ error: null })],
       ['personas', () => client.from('personas').upsert(tables.personas, { onConflict: 'id' })],
       ['site settings', () => client.from('site_config').upsert(tables.site_config, { onConflict: 'id' })],
     ] as const;
@@ -276,10 +286,10 @@ export function MediaBackupSection({ userId }: { userId: string }) {
     </section>
     <section className="admin-section-form">
       <h3>Content backup</h3>
-      <p className="admin-help">Export saves profile settings, themes, personas, projects, experience, skills, education, certifications, and testimonials as JSON. It excludes visitor inquiries and analytics.</p>
+      <p className="admin-help">Export saves profile settings, themes, personas, projects, blog posts, experience, skills, education, certifications, and testimonials as JSON. It excludes visitor inquiries and analytics.</p>
       <div className="admin-form-actions"><button className="button button-primary" type="button" disabled={busy} onClick={() => void exportBackup()}>{busy ? 'Working…' : 'Download JSON backup'}</button>
         <label className="button button-quiet admin-file-button">Choose backup to import<input type="file" accept="application/json,.json" disabled={busy} onChange={(event) => void inspectImport(event.target.files?.[0])} /></label></div>
-      {backup && <div className="admin-backup-preview"><strong>Backup ready · {new Date(backup.exportedAt).toLocaleString()}</strong><span>{Object.entries(backup.tables).map(([table, rows]) => `${table}: ${rows.length}`).join(' · ')}</span><button className="button button-primary" type="button" disabled={busy} onClick={() => void importBackup()}>{busy ? 'Importing…' : 'Merge backup'}</button></div>}
+      {backup && <div className="admin-backup-preview"><strong>Backup ready · {new Date(backup.exportedAt).toLocaleString()}</strong><span>{Object.entries(backup.tables).map(([table, rows]) => `${table}: ${rows?.length ?? 0}`).join(' · ')}</span><button className="button button-primary" type="button" disabled={busy} onClick={() => void importBackup()}>{busy ? 'Importing…' : 'Merge backup'}</button></div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {message && <p className="admin-success" role="status">{message}</p>}
     </section>

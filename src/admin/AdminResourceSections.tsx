@@ -93,7 +93,7 @@ const fieldSets: Record<ResourceName, { title: string; description: string; fiel
       { key: 'resume_url', label: 'Résumé PDF URL', type: 'url', help: 'Upload a PDF in the Résumé section, then paste its URL here.' },
       { key: 'section_order', label: 'Section order', type: 'text', help: 'Comma-separated section keys.' },
       { key: 'is_published', label: 'Published', type: 'checkbox' },
-      { key: 'is_unlisted', label: 'Unlisted (share-link only)', type: 'checkbox' },
+      { key: 'is_unlisted', label: 'Unlisted (share-link only)', type: 'checkbox', help: 'Hides from search engines and the sitemap; published personas remain readable via the public API.' },
       { key: 'expires_at', label: 'Expiry date/time (optional)', type: 'text' },
     ],
   },

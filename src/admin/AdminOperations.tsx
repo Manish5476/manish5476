@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { uploadAdminAsset } from './media';
 import { AdminDrawer } from './AdminDrawer';
@@ -186,7 +187,7 @@ export function AdminAnalytics() {
 }
 
 export function AdminResumeSection({ userId }: { userId: string }) {
-  const [personas, setPersonas] = useState<Array<{ id: string; label: string; resume_url: string | null }>>([]);
+  const [personas, setPersonas] = useState<Array<{ id: string; slug: string; label: string; resume_url: string | null }>>([]);
   const [selectedId, setSelectedId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -195,7 +196,7 @@ export function AdminResumeSection({ userId }: { userId: string }) {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    supabase.from('personas').select('id,label,resume_url').order('label').then(({ data, error: loadError }) => {
+    supabase.from('personas').select('id,slug,label,resume_url').order('label').then(({ data, error: loadError }) => {
       if (!active) return;
       if (loadError) setError(loadError.message);
       else {
@@ -228,12 +229,15 @@ export function AdminResumeSection({ userId }: { userId: string }) {
 
   const selected = personas.find((persona) => persona.id === selectedId);
   return <section className="admin-operations">
-    <div className="admin-section-intro"><p className="eyebrow">DOCUMENTS</p><h2>Résumé library</h2><p>Upload an ATS-friendly PDF and assign it to a persona.</p></div>
+    <div className="admin-section-intro"><p className="eyebrow">DOCUMENTS</p><h2>Résumé library &amp; maker</h2><p>Upload an ATS-friendly PDF for a persona or open its live persona-tailored printable résumé.</p></div>
     <div className="admin-section-form">
       <label>Persona<select value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>{personas.map((persona) => <option value={persona.id} key={persona.id}>{persona.label}</option>)}</select></label>
-      {selected?.resume_url && <a className="text-link" href={selected.resume_url} target="_blank" rel="noreferrer">View current résumé ↗</a>}
-      <label className="button button-quiet admin-file-button">{busy ? 'Uploading…' : 'Choose résumé PDF'}<input type="file" accept="application/pdf,.pdf" disabled={busy || !selectedId} onChange={(event) => void upload(event.target.files?.[0])} /></label>
-      <p className="admin-help">PDF only, maximum 5 MB. Files are stored in the public résumé bucket.</p>
+      <div className="admin-form-actions">
+        {selected && <Link className="button button-quiet" to={`/resume/${selected.slug}`} target="_blank">Open résumé builder ↗</Link>}
+        {selected?.resume_url && <a className="button button-quiet" href={selected.resume_url} target="_blank" rel="noreferrer">View uploaded PDF ↗</a>}
+        <label className="button button-primary admin-file-button">{busy ? 'Uploading…' : 'Upload résumé PDF'}<input type="file" accept="application/pdf,.pdf" disabled={busy || !selectedId} onChange={(event) => void upload(event.target.files?.[0])} /></label>
+      </div>
+      <p className="admin-help">PDF only, maximum 5 MB. Files are stored in the public résumé bucket and appear as a Download PDF button on that persona’s résumé page.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       {message && <p className="admin-success" role="status">{message}</p>}
     </div>

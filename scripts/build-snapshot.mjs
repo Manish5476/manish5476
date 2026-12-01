@@ -67,6 +67,7 @@ if (url && key) {
           headline: persona.headline ?? seedContent.personas[0].headline,
           subheadline: persona.subheadline ?? seedContent.personas[0].subheadline,
           bio: persona.bio ?? '',
+          resume_url: persona.resume_url ?? null,
           pinned_project_slugs: (persona.pinned_project_ids ?? [])
             .map((id) => slugById.get(id))
             .filter(Boolean),

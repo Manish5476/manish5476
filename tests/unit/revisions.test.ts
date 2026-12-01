@@ -18,6 +18,26 @@ describe('buildRestorePayload', () => {
     });
   });
 
+  it('supports blog_posts revisions and strips non-content columns', () => {
+    const snapshot: Json = {
+      id: 'post-1',
+      slug: 'notes-on-systems',
+      title: 'Notes on Systems',
+      excerpt: 'Short note',
+      body_md: '## Hello',
+      is_published: true,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    expect(buildRestorePayload('blog_posts', 'post-1', snapshot)).toEqual({
+      id: 'post-1',
+      slug: 'notes-on-systems',
+      title: 'Notes on Systems',
+      excerpt: 'Short note',
+      body_md: '## Hello',
+      is_published: true,
+    });
+  });
+
   it('rejects unsupported tables, mismatched IDs, and missing required fields', () => {
     const snapshot: Json = { id: 'row-1', slug: 'role-one' };
     expect(buildRestorePayload('inquiries', 'row-1', snapshot)).toBeNull();

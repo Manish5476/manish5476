@@ -148,6 +148,7 @@ export async function loadContent(): Promise<PortfolioContent> {
           headline: persona.headline ?? seedContent.personas[0].headline,
           subheadline: persona.subheadline ?? seedContent.personas[0].subheadline,
           bio: persona.bio ?? '',
+          resume_url: persona.resume_url ?? null,
           pinned_project_slugs: (persona.pinned_project_ids ?? [])
             .map((id: string) => projectSlugById.get(id))
             .filter((slug: string | undefined): slug is string => Boolean(slug)),

@@ -15,6 +15,17 @@ describe('theme tokens', () => {
     expect(tokens.light.bg).toBe('#f4f3ee');
   });
 
+  it('meets WCAG AA 4.5:1 contrast on default light and dark palettes', () => {
+    const defaults = normalizeThemeTokens({});
+    for (const mode of ['light', 'dark'] as const) {
+      const p = defaults[mode];
+      expect(contrastRatio(p.ink, p.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.ink2, p.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.ink3, p.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.accentInk, p.accent)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('round-trips both palette variants and calculates WCAG contrast', () => {
     const tokens = normalizeThemeTokens({
       light: { bg: '#ffffff', ink: '#000000', accent: '#008060', 'accent-ink': '#000000', surface: '#ffffff' },

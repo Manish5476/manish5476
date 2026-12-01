@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import rehypeSanitize from 'rehype-sanitize';
+import { MarkdownViewer } from '../components/MarkdownViewer';
 import { loadContent } from '../lib/content';
+import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
 import { safeHttpUrl } from '../lib/utils';
-import type { BlogPost } from '../types';
+import { seedContent } from '../data/seed';
+import type { BlogPost, PortfolioContent } from '../types';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 type Article = { post: BlogPost; author: string };
 
@@ -15,18 +17,21 @@ function readingTime(markdown: string): number {
 
 export function BlogPostPage() {
   const { slug } = useParams();
+  const [content, setContent] = useState<PortfolioContent>(seedContent);
   const [article, setArticle] = useState<Article>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [dark, toggleTheme] = useThemeMode(resolveActiveTheme(content)?.tokens);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError('');
-    loadContent().then((content) => {
+    loadContent().then((next) => {
       if (!active) return;
-      const post = content.blogPosts.find((item) => item.slug === slug);
-      setArticle(post ? { post, author: content.config.full_name } : undefined);
+      setContent(next);
+      const post = next.blogPosts.find((item) => item.slug === slug);
+      setArticle(post ? { post, author: next.config.full_name } : undefined);
       setLoading(false);
     }).catch((loadError: unknown) => {
       console.error('Blog article refresh failed:', loadError);
@@ -61,7 +66,10 @@ export function BlogPostPage() {
   return <main className="article-page">
     <header className="case-nav">
       <Link className="wordmark" to="/" aria-label={`${author.trim() || 'Portfolio'}, home`}><span className="wordmark-dot" /><span className="wordmark-label">{author.trim() || 'Portfolio'}</span></Link>
-      <Link className="text-link" to="/blog">← All writing</Link>
+      <div className="case-nav-actions">
+        <ThemeToggleButton dark={dark} onToggle={toggleTheme} />
+        <Link className="text-link" to="/blog">← All writing</Link>
+      </div>
     </header>
     <article className="article-content section-wrap">
       <header className="article-heading">
@@ -75,8 +83,8 @@ export function BlogPostPage() {
         </div>
       </header>
       {coverUrl && <figure className="article-cover"><img src={coverUrl} alt={post.cover_alt || post.title} /><figcaption>{post.cover_alt || post.title}</figcaption></figure>}
-      <div className="article-body markdown-body">
-        <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{post.body_md}</ReactMarkdown>
+      <div className="article-body">
+        <MarkdownViewer content={post.body_md} />
       </div>
       {post.tags.length > 0 && <footer className="article-tags" aria-label="Article tags">{post.tags.map((tag) => <span key={tag}>{tag}</span>)}</footer>}
       <div className="article-end"><span>END OF NOTE</span><Link className="text-link" to="/">Back to the studio ↗</Link></div>
