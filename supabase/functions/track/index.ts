@@ -1,6 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-const origin = Deno.env.get('SITE_ORIGIN') ?? '';
+const origin = Deno.env.get('SITE_ORIGIN')?.trim() || 'https://manish5476.github.io';
 const headers = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info',
