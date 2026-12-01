@@ -1176,3 +1176,84 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
   .cmd-trigger { display: none; }
   .site-footer { padding-bottom: 92px; }
 }
+/* ================================================================
+   Theme admin additions
+   Paste this at the very END of your existing stylesheet.
+   It only uses your own tokens (--line, --accent, --surface-solid…),
+   so it follows light/dark mode and your theme automatically.
+   ================================================================ */
+
+/* ---------- Theme list rows ---------- */
+.theme-row { flex-wrap: wrap; }
+.theme-row.is-editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.theme-row-main { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px 13px; }
+.theme-dots { display: grid; grid-template-columns: 1fr 1fr; width: 40px; height: 40px; flex: 0 0 40px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.theme-dots span { display: block; }
+
+/* ---------- Editor basics ---------- */
+.theme-editor .admin-section-heading h3 { margin: 0; font-size: 20px; letter-spacing: -.04em; }
+.theme-editor .admin-fieldset legend { display: flex; align-items: center; gap: 9px; }
+.theme-step-number { display: inline-grid; width: 22px; height: 22px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 10px var(--mono); }
+.theme-label { display: grid; gap: 8px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.theme-link { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.theme-editor .button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* ---------- Presets ---------- */
+.theme-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.theme-preset { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); color: var(--ink-2); cursor: pointer; font-size: 12px; font-weight: 600; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.theme-preset:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.theme-preset-dots { display: inline-flex; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+.theme-preset-dots span { width: 13px; height: 22px; }
+.theme-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.theme-brand .button { min-height: 38px; }
+.theme-brand-label { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 12px; }
+
+/* ---------- Light / dark tabs ---------- */
+.theme-tabs { width: fit-content; }
+.admin-project-filters button span.theme-tab-warn { display: inline-grid; width: 15px; height: 15px; place-items: center; border-radius: 50%; background: #c45050; color: #fff; font: 700 9px var(--mono); }
+
+/* ---------- Color fields ---------- */
+.theme-workbench { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+.theme-fields { display: grid; gap: 8px; }
+.theme-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-solid); }
+.theme-field-text { display: grid; gap: 2px; min-width: 0; }
+.theme-field-name { color: var(--ink); font-size: 12px; font-weight: 650; }
+.theme-field-help { color: var(--ink-3); font-size: 10px; line-height: 1.45; }
+
+/* These beat ".admin-section-form input:not(...)" so colour boxes keep their small size */
+.admin-section-form.theme-editor input.theme-swatch[type='color'] { width: 38px; min-height: 0; height: 38px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-solid); cursor: pointer; }
+.admin-section-form.theme-editor input.theme-hex[type='text'] { width: 92px; min-height: 34px; padding: 6px 9px; font: 11px var(--mono); text-transform: lowercase; }
+
+/* ---------- Preview + readability checks ---------- */
+.theme-side { position: sticky; top: 12px; display: grid; gap: 14px; }
+.theme-preview { padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.theme-preview-card { display: grid; gap: 5px; padding: 16px; border-radius: 11px; }
+.theme-preview-card h4 { margin: 0; font-size: 17px; letter-spacing: -.045em; }
+.theme-preview-card p { margin: 0; font-size: 12px; line-height: 1.6; }
+.theme-preview-card small { font-size: 10px; }
+.theme-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.theme-preview-button { padding: 8px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.theme-preview-link { font-size: 11px; font-weight: 700; }
+.theme-preview-chip { padding: 5px 10px; border-radius: 999px; font: 10px var(--mono); }
+
+.theme-checks { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.theme-checks li { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-2); font-size: 11px; }
+.theme-check-icon { display: inline-grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; }
+.theme-checks .is-ok .theme-check-icon { background: #45ac84; }
+.theme-checks .is-bad .theme-check-icon { background: #c45050; }
+.theme-checks .is-warn .theme-check-icon { background: #b37a22; }
+.theme-check-text { display: grid; gap: 2px; line-height: 1.4; }
+.theme-check-text small { color: var(--ink-3); font-size: 10px; }
+
+/* ---------- Footer ---------- */
+.theme-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.theme-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
+.theme-status p { margin: 0; }
+.theme-status strong { color: #c45050; }
+.theme-status .button { min-height: 36px; }
+.theme-good { color: var(--accent); font-weight: 650; }
+
+@media (max-width: 860px) {
+  .theme-workbench { grid-template-columns: 1fr; }
+  .theme-side { position: static; order: -1; }
+}
