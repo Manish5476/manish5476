@@ -340,7 +340,8 @@ button { color: inherit; }
 .tldr-mode .work-section { padding-block: 65px; }
 
 .case-nav { display: flex; align-items: center; justify-content: space-between; width: min(1240px, calc(100% - 48px)); min-height: 68px; margin: 18px auto 22px; padding: 0 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-solid); box-shadow: var(--shadow-card); }
-.case-study-content { width: min(1240px, calc(100% - 48px)); margin: 0 auto 72px; padding: clamp(26px, 5vw, 66px); border: 1px solid var(--line); border-radius: 30px; background: var(--surface-solid); box-shadow: var(--shadow-card); }
+.case-study-page > .case-nav { width: min(1680px, calc(100% - 32px)); }
+.case-study-content { width: min(1680px, calc(100% - 32px)); margin: 0 auto 72px; padding: clamp(28px, 4vw, 72px); border: 1px solid var(--line); border-radius: 30px; background: var(--surface-solid); box-shadow: var(--shadow-card); }
 .case-project-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 34px; }
 .case-project-heading-copy { max-width: 760px; }
 .case-project-heading .eyebrow, .case-section-heading .eyebrow { margin: 0 0 13px; color: var(--accent); }
@@ -349,7 +350,7 @@ button { color: inherit; }
 .case-lede { max-width: 680px; margin: 18px 0 0; color: var(--ink-2); font-size: clamp(16px, 2vw, 20px); line-height: 1.65; }
 .case-project-actions { display: flex; flex-wrap: wrap; gap: 9px; }
 .case-project-actions .button { white-space: nowrap; }
-.case-feature-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .82fr); gap: 18px; align-items: stretch; }
+.case-feature-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, .9fr); gap: 20px; align-items: stretch; }
 .case-showcase { position: relative; min-height: 430px; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: radial-gradient(ellipse at 70% 20%, var(--accent-soft), transparent 48%), var(--bg); }
 .case-showcase.has-live-preview { height: min(74vh, 780px); min-height: 560px; }
 .case-live-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: var(--surface-solid); }
@@ -362,7 +363,7 @@ button { color: inherit; }
 .case-showcase-orbit { position: absolute; width: 390px; height: 390px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 50%; }
 .case-showcase-orbit-one { right: -120px; bottom: -240px; }
 .case-showcase-orbit-two { right: -36px; bottom: -320px; }
-.case-overview { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); }
+.case-overview { display: flex; flex-direction: column; justify-content: flex-start; gap: 22px; padding: 28px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 22px; background: linear-gradient(155deg, var(--surface-solid), var(--bg)); }
 .case-overview > div:first-child .eyebrow { margin: 0 0 12px; color: var(--ink-3); }
 .case-overview h2 { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -.055em; line-height: 1.25; }
 .case-facts { display: grid; gap: 0; margin: 0; }
@@ -371,7 +372,7 @@ button { color: inherit; }
 .case-facts dd { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--ink); font-size: 12px; font-weight: 550; line-height: 1.55; text-transform: capitalize; overflow-wrap: anywhere; }
 .case-status-dot { margin-top: 5px; }
 .case-overview-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
-.case-overview-metrics div { display: grid; align-content: start; gap: 7px; }
+.case-overview-metrics div { display: grid; align-content: start; gap: 7px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-solid); }
 .case-overview-metrics span { color: var(--ink-3); font-size: 10px; line-height: 1.4; }
 .case-overview-metrics strong { color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.04em; }
 .case-preview-note { margin: 0; color: var(--ink-3); font-size: 10px; line-height: 1.6; }
@@ -756,6 +757,7 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
   .mobile-dock { position: fixed; z-index: 10; right: 50%; bottom: 12px; display: flex; width: min(360px, calc(100% - 28px)); justify-content: space-around; padding: 14px 12px; transform: translateX(50%); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-pill); backdrop-filter: blur(20px); }
   .mobile-dock a { color: var(--ink-2); font-size: 11px; font-weight: 700; }
   .case-nav { width: calc(100% - 20px); min-height: 58px; margin-top: 9px; }
+  .case-study-page > .case-nav { width: calc(100% - 20px); }
   .wordmark-label { max-width: min(36vw, 150px); font-size: 17px; }
   .blog-cover-editor-heading { align-items: flex-start; flex-direction: column; }
   .blog-post-item { align-items: flex-start; flex-direction: column; }
@@ -812,4 +814,232 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 
 @media (pointer: coarse) {
   .identity-card { transition-duration: .25s; }
+}
+
+
+/* === 1. GPU Scroll Progress Line === */
+.scroll-progress-track {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+}
+.scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--ink)));
+  will-change: transform;
+}
+
+/* === 2. Theme-Aware TopNav, Active Scroll-Spy & ⌘K Trigger === */
+.desktop-nav a {
+  position: relative;
+  padding-block: 4px;
+}
+.desktop-nav a.is-active {
+  color: var(--ink);
+}
+.desktop-nav a.is-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  content: '';
+}
+.cmd-trigger {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  color: var(--ink-3);
+  cursor: pointer;
+  font: 10px var(--mono);
+  letter-spacing: .06em;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.cmd-trigger:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.icon-button {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent-soft) 75%, var(--surface-solid));
+  color: var(--accent);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.icon-button:hover {
+  border-color: var(--accent);
+  transform: rotate(14deg);
+}
+.nav-cta {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.nav-cta:hover {
+  background: var(--accent);
+  color: #06120f;
+}
+
+/* === 3. Persona Badge & Orbital Stage Motion === */
+.hero-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.persona-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 9px var(--mono);
+  letter-spacing: .12em;
+}
+@keyframes studio-orbit {
+  from { transform: rotate(-25deg); }
+  to { transform: rotate(335deg); }
+}
+@keyframes studio-orbit-reverse {
+  from { transform: rotate(38deg); }
+  to { transform: rotate(-322deg); }
+}
+.stage-ring-one {
+  animation: studio-orbit 56s linear infinite;
+}
+.stage-ring-two {
+  animation: studio-orbit-reverse 74s linear infinite;
+}
+
+/* === 4. Real 3D Holographic Tilt & Moving Specular Glare === */
+.identity-shell {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+}
+.identity-card {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform .68s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+.identity-shell.is-tilting .identity-card {
+  transition: transform .08s linear;
+}
+.identity-shell.is-flipped .identity-card {
+  transform: rotateX(var(--rx)) rotateY(calc(180deg + var(--ry)));
+}
+.identity-face {
+  transform-style: preserve-3d;
+}
+.identity-glare {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 210px at var(--mx) var(--my),
+    rgba(255, 255, 255, .22),
+    rgba(92, 196, 178, .08) 38%,
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity .28s ease;
+  mix-blend-mode: screen;
+}
+.identity-shell:hover .identity-glare {
+  opacity: 1;
+}
+.identity-monogram,
+.identity-front-photo,
+.identity-avatar {
+  transform: translateZ(26px);
+}
+.identity-bottom {
+  transform: translateZ(16px);
+}
+
+/* === 5. Interactive Work Tech Filter Pills === */
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.filter-pill {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  font: 11px var(--mono);
+  letter-spacing: .04em;
+  transition: border-color .18s ease, background .18s ease, color .18s ease, transform .15s ease;
+}
+.filter-pill:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+.filter-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #06120f;
+  font-weight: 700;
+}
+
+/* === 6. Command Palette Active Selection & Grouping === */
+.palette-results a.is-selected {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.palette-item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.palette-item-label small {
+  min-width: 56px;
+  color: var(--ink-3);
+  font: 9px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* === 7. Smooth Scroll-Reveal Choreography === */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .65s cubic-bezier(.22, 1, .36, 1), transform .65s cubic-bezier(.22, 1, .36, 1);
+}
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* === 8. Mobile Dock Active State & Footer Safe Clearance === */
+.mobile-dock a.is-active {
+  color: var(--accent);
+}
+@media (max-width: 620px) {
+  .cmd-trigger { display: none; }
+  .site-footer { padding-bottom: 92px; }
 }

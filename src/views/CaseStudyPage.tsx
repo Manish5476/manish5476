@@ -26,15 +26,23 @@ export function CaseStudyPage() {
 
   if (!loadedProject) return <main className="not-found"><p className="eyebrow">PROJECT NOT FOUND</p><h1>This page isn't here.</h1><Link to="/">Back to portfolio</Link></main>;
 
-  const seedProject = seedContent.projects.find((item) => item.slug === loadedProject.slug);
+  const normalizeProjectKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const loadedProjectKey = normalizeProjectKey(loadedProject.slug);
+  const loadedTitleKey = normalizeProjectKey(loadedProject.title);
+  const seedProject = seedContent.projects.find((item) =>
+    normalizeProjectKey(item.slug) === loadedProjectKey ||
+    normalizeProjectKey(item.title) === loadedTitleKey,
+  );
   const taglineContainsFormHelp = /paste the full website address|slug above is only used|short description|reviewers accurate context|project details/i.test(loadedProject.tagline ?? '');
   const project = taglineContainsFormHelp && seedProject
     ? { ...loadedProject, ...seedProject, live_url: loadedProject.live_url ?? seedProject.live_url }
     : loadedProject;
   const liveUrl = safeHttpUrl(project.live_url);
   const coverUrl = safeHttpUrl(project.cover_url);
-  const tagline = project.tagline?.trim();
-  const category = project.category ?? 'Selected project';
+  const tagline = taglineContainsFormHelp ? seedProject?.tagline : project.tagline?.trim();
+  const category = project.category?.trim().length && project.category.trim().length > 1
+    ? project.category
+    : seedProject?.category ?? 'Selected project';
   const metrics = project.metrics.filter((metric) => metric.label.trim() && metric.value.trim());
   const brandName = author.trim() || 'Portfolio';
 
