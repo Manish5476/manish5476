@@ -24,7 +24,7 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL || 'https://manish5476.github.io/manish5476' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
