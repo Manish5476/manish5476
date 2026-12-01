@@ -526,7 +526,7 @@ export function Component() {
               <MarkdownEditor
                 label="Case study"
                 description="Problem, role, approach, outcome, and lessons"
-                rows={14}
+                rows={10}
                 value={draft.case_study_md}
                 onChange={(case_study_md) => setDraft((current) => ({ ...current, case_study_md }))}
                 placeholder="Tell the story with headings and concise evidence-backed sections."
