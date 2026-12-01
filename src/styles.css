@@ -86,8 +86,8 @@ button { color: inherit; }
 }
 
 .topbar {
-  position: sticky; z-index: 10; top: 18px; display: flex; align-items: center;
-  width: min(1440px, calc(100% - 48px)); min-height: 68px; margin: 18px auto 0;
+  position: sticky; z-index: 10; top: 14px; display: flex; align-items: center;
+  width: min(1292px, calc(100% - 48px)); min-height: 68px; margin: 14px auto 0;
   padding: 0 12px 0 22px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface); box-shadow: var(--shadow-pill); backdrop-filter: blur(20px);
 }
@@ -99,8 +99,8 @@ button { color: inherit; }
 .nav-actions { display: flex; align-items: center; gap: 12px; }
 .availability, .identity-live { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font: 10px var(--mono); letter-spacing: .07em; }
 .availability i, .identity-live i, .proof-strip i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #45ac84; box-shadow: 0 0 0 4px rgba(69, 172, 132, .12); }
-.icon-button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; cursor: pointer; font-size: 18px; }
-.nav-cta { display: inline-flex; align-items: center; gap: 13px; padding: 12px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 700; }
+.icon-button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(20, 61, 144, .08); border-radius: 50%; background: rgba(219, 230, 255, .72); color: #173c91; cursor: pointer; font-size: 18px; }
+.nav-cta { display: inline-flex; align-items: center; gap: 13px; min-height: 42px; padding: 0 18px; border-radius: 999px; background: #173b91; color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 8px 20px rgba(23, 59, 145, .16); }
 .nav-cta:hover { transform: translateY(-1px); }
 
 .hero { position: relative; display: grid; grid-template-columns: 1.03fr .97fr; gap: 52px; align-items: center; min-height: 720px; padding-block: 74px 64px; }

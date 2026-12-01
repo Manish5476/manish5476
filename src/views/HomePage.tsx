@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { loadContent } from '../lib/content';
@@ -57,6 +57,12 @@ function useTheme(tokens: PortfolioContent['themes'][number]['tokens'] | undefin
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="eyebrow">{children}</p>;
+}
+
+function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  target?.scrollIntoView();
 }
 
 function getPublicLinks(links: PortfolioContent['config']['links']) {
@@ -136,11 +142,11 @@ function TopNav({ dark, name, availability, hasWriting, onThemeToggle }: {
   const initial = name.trim().charAt(0).toUpperCase() || 'M';
   return (
     <header className="topbar">
-      <a className="wordmark" href="#top" aria-label={`${name}, home`}><span className="wordmark-dot" />{initial}.</a>
+      <a className="wordmark" href="#top" onClick={scrollToAnchor} aria-label={`${name}, home`}><span className="wordmark-dot" />{initial}.</a>
       <nav className="desktop-nav" aria-label="Main navigation">
-        <a href="#work">Selected work</a>
-        <a href="#about">About</a>
-        <a href="#skills">Toolkit</a>
+        <a href="#work" onClick={scrollToAnchor}>Selected work</a>
+        <a href="#about" onClick={scrollToAnchor}>About</a>
+        <a href="#skills" onClick={scrollToAnchor}>Toolkit</a>
         {hasWriting && <Link to="/blog">Writing</Link>}
       </nav>
       <div className="nav-actions">
@@ -148,7 +154,7 @@ function TopNav({ dark, name, availability, hasWriting, onThemeToggle }: {
         <button className="icon-button theme-toggle" onClick={onThemeToggle} aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}>
           {dark ? '☼' : '◐'}
         </button>
-        <a className="nav-cta" href="#contact">Let's talk <span aria-hidden="true">↗</span></a>
+        <a className="nav-cta" href="#contact" onClick={scrollToAnchor}>Let's talk <span aria-hidden="true">↗</span></a>
       </div>
     </header>
   );
@@ -247,7 +253,7 @@ function Hero({ content, persona }: { content: PortfolioContent; persona: Return
           {persona?.bio ?? 'Building scalable applications, polished mobile experiences, and reliable cloud infrastructure.'}
         </p>
         <div className="hero-cta-row">
-          <a className="button button-primary" href="#work">Explore selected work <span aria-hidden="true">↓</span></a>
+          <a className="button button-primary" href="#work" onClick={scrollToAnchor}>Explore selected work <span aria-hidden="true">↓</span></a>
           <Link className="button button-quiet" to={`/resume/${persona?.slug ?? 'engineer'}`}>Printable résumé <span aria-hidden="true">↗</span></Link>
         </div>
         <div className="hero-footnote"><span className="scroll-indicator" />SCROLL TO EXPLORE <span>01 — 04</span></div>
@@ -665,7 +671,7 @@ export function HomePage() {
   }, [content.config.full_name, content.config.seo_title, content.config.seo_description, persona?.label]);
 
   return <div className={`site-shell ${tldr ? 'tldr-mode' : ''}`}>
-    <a className="skip-link" href="#main">Skip to content</a>
+    <a className="skip-link" href="#main" onClick={scrollToAnchor}>Skip to content</a>
     <TopNav dark={dark} name={content.config.full_name} availability={content.config.availability} hasWriting={content.blogPosts.length > 0} onThemeToggle={toggleTheme} />
     <main id="main">
       <Hero content={content} persona={persona} />
@@ -675,7 +681,7 @@ export function HomePage() {
     <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />{content.config.full_name.trim().charAt(0).toUpperCase() || 'M'}.</Link>
       <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button><Link className="footer-mode" to="/admin">Admin</Link>
       <span>{refreshed ? 'CONTENT UP TO DATE' : 'LOADING LIVE CONTENT'} <i className={`sync-dot ${refreshed ? 'synced' : ''}`} /></span></footer>
-    <nav className="mobile-dock" aria-label="Quick links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Toolkit</a>{content.blogPosts.length > 0 && <Link to="/blog">Writing</Link>}<a href="#contact">Contact</a></nav>
+    <nav className="mobile-dock" aria-label="Quick links"><a href="#work" onClick={scrollToAnchor}>Work</a><a href="#about" onClick={scrollToAnchor}>About</a><a href="#skills" onClick={scrollToAnchor}>Toolkit</a>{content.blogPosts.length > 0 && <Link to="/blog">Writing</Link>}<a href="#contact" onClick={scrollToAnchor}>Contact</a></nav>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} projects={projects} />
   </div>;
 }
