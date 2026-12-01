@@ -41,5 +41,5 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase login --token "$SUPABASE_ACCESS_TOKEN"
-          supabase functions deploy track --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
-          supabase functions deploy submit-inquiry --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+          supabase functions deploy track --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy submit-inquiry --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes
