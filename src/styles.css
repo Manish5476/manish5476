@@ -1283,3 +1283,45 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .blog-card-copy h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .blog-card:hover .blog-read-link span { transform: translate(2px, -2px); }
 .blog-read-link span { display: inline-block; transition: transform .2s ease; }
+
+
+/* ================================================================
+   Project + blog card polish
+   Paste at the very END of your stylesheet (after home-polish.css).
+   ================================================================ */
+
+/* ---------- Project card: whole card is clickable ---------- */
+.project-card { position: relative; }
+.project-card-link::after { position: absolute; z-index: 1; inset: 0; content: ''; }
+.project-card-link span[aria-hidden='true'] { display: inline-block; transition: transform .2s ease; }
+.project-card:hover .project-card-link span[aria-hidden='true'] { transform: translate(2px, -2px); }
+
+/* ---------- Status dot reflects the real status ---------- */
+.status[data-status='live'] i, .status[data-status='launched'] i, .status[data-status='shipped'] i { background: #45ac84; box-shadow: 0 0 0 3px rgba(69, 172, 132, .16); }
+.status[data-status='archived'] i, .status[data-status='handed_over'] i { background: var(--ink-3); }
+
+/* ---------- Tagline + technology chips ---------- */
+.project-card-copy > div:first-child > .project-tagline { display: -webkit-box; overflow: hidden; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.6; }
+.project-tech { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.project-tech li { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-solid) 60%, transparent); color: var(--ink-2); font: 9px var(--mono); letter-spacing: .04em; }
+.project-tech .project-tech-more { border-style: dashed; color: var(--ink-3); }
+
+/* ---------- Blog card ---------- */
+.blog-card-link:focus-visible { outline-offset: -3px; }
+.blog-card-copy h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.blog-card:hover .blog-read-link span { transform: translate(2px, -2px); }
+.blog-read-link span { display: inline-block; transition: transform .2s ease; }
+
+/* ---------- Blog index page (search, filters, loading) ---------- */
+.blog-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.blog-toolbar .work-filters { margin: 0; }
+.blog-search { width: min(280px, 100%); }
+.blog-search input { font-size: 12px; }
+.blog-count { margin: 0 0 20px; color: var(--ink-3); font: 10px var(--mono); letter-spacing: .08em; }
+.blog-empty-state .button { margin-top: 12px; }
+.blog-skeleton {
+  aspect-ratio: .9; border: 1px solid var(--line); border-radius: 18px; background-size: 200% 100%;
+  background-image: linear-gradient(100deg, var(--surface) 30%, color-mix(in srgb, var(--accent-soft) 70%, var(--surface)) 50%, var(--surface) 70%);
+  animation: blog-shimmer 1.4s linear infinite;
+}
+@keyframes blog-shimmer { to { background-position: -200% 0; } }
