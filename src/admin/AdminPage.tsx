@@ -12,6 +12,7 @@ import { PersonaSection } from './PersonaSection';
 import { JDMatcherSection } from './JDMatcherSection';
 import { RevisionHistorySection } from './RevisionHistorySection';
 import { MediaBackupSection } from './MediaBackupSection';
+import { MarkdownEditor } from './MarkdownEditor';
 import {
   AdminAnalytics,
   AdminDashboard,
@@ -447,7 +448,9 @@ export function Component() {
               </select></label>}
               {githubStatus && <p className={githubStatus.startsWith('Could not') ? 'form-error' : 'admin-help'} role={githubStatus.startsWith('Could not') ? 'alert' : 'status'}>{githubStatus}</p>}
             </section>
-            <div className="admin-project-basics">
+            <section className="admin-form-section">
+              <div className="admin-form-section-heading"><span>01 / IDENTITY</span><p>What this project is and where people can find it.</p></div>
+              <div className="admin-project-basics">
               <label>Project title<input value={draft.title} onChange={(event) => {
                 const title = event.target.value;
                 setDraft((current) => ({
@@ -463,14 +466,19 @@ export function Component() {
               }} required maxLength={100} autoCapitalize="none" spellCheck={false} aria-describedby="project-slug-help" aria-invalid={Boolean(draft.slug) && !isValidProjectSlug(draft.slug)} />
                 <span className="admin-help" id="project-slug-help">Auto-created from the title. Use lowercase words and hyphens, e.g. <code>apex-infinity</code>.</span>
               </label>
-            </div>
+              </div>
+              <div className="admin-profile-grid">
             <label><span>Live project URL <span className="admin-label-note">Optional</span></span><input type="url" value={draft.live_url} onChange={(event) => {
               setDraft({ ...draft, live_url: event.target.value });
               setError('');
             }} placeholder="https://apex-infinity.example" autoCapitalize="none" /></label>
-            <p className="admin-help">Paste the full website address here. The slug above is only used in the portfolio page URL.</p>
             <label>Repository URL<input type="url" value={draft.repo_url} onChange={(event) => setDraft({ ...draft, repo_url: event.target.value })} placeholder="https://github.com/owner/repository" autoCapitalize="none" /></label>
-            <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={3} placeholder="What does this project do?" /></label>
+              </div>
+              <p className="admin-help">Paste the full website address here. The slug above is only used in the portfolio page URL.</p>
+              <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={3} placeholder="What does this project do?" /></label>
+            </section>
+            <section className="admin-form-section">
+              <div className="admin-form-section-heading"><span>02 / PROJECT DETAILS</span><p>Give reviewers accurate context, scope, and proof.</p></div>
             <div className="admin-form-row">
               <label>Your role<input value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })} placeholder="Solo builder, Lead developer…" /></label>
               <label>Category<input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Product, Venture…" /></label>
@@ -486,17 +494,49 @@ export function Component() {
               <label>Tier<select value={draft.tier} onChange={(event) => { if (isProjectTier(event.target.value)) setDraft({ ...draft, tier: event.target.value }); }}><option value="flagship">Flagship</option><option value="shipped">Shipped</option><option value="lab">Lab</option></select></label>
               <label>Status<select value={draft.status} onChange={(event) => { if (isProjectStatus(event.target.value)) setDraft({ ...draft, status: event.target.value }); }}><option value="in_development">In development</option><option value="live">Live</option><option value="handed_over">Handed over</option><option value="archived">Archived</option></select></label>
             </div>
-            <label>Proof metrics <span className="admin-help">One per line as <code>Label | Value</code>; only use verified numbers.</span><textarea rows={3} value={draft.metrics} onChange={(event) => setDraft({ ...draft, metrics: event.target.value })} placeholder={'Example\\nUsers | 1,200\\nLoad time | 1.4 s'} /></label>
-            <div className="admin-project-basics">
+            <label>Proof metrics <span className="admin-help">One per line as <code>Label | Value</code>; only use verified numbers.</span><textarea rows={3} value={draft.metrics} onChange={(event) => setDraft({ ...draft, metrics: event.target.value })} placeholder={'Example\nUsers | 1,200\nLoad time | 1.4 s'} /></label>
+            </section>
+            <section className="admin-form-section">
+              <div className="admin-form-section-heading"><span>03 / VISUALS</span><p>Show the work with a cover and supporting screenshots.</p></div>
+              <div className="admin-project-basics">
               <label>Cover image URL<input type="url" value={draft.cover_url} onChange={(event) => setDraft({ ...draft, cover_url: event.target.value })} placeholder="https://…" /></label>
               <label className="button button-quiet admin-file-button">{uploadingCover ? 'Uploading image…' : 'Upload cover image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingCover} onChange={(event) => void uploadCover(event.target.files?.[0])} /></label>
-            </div>
+              </div>
             <label>Gallery image URLs <span className="admin-help">One URL per line.</span><textarea rows={2} value={draft.gallery_urls} onChange={(event) => setDraft({ ...draft, gallery_urls: event.target.value })} /></label>
-            <details className="admin-project-details"><summary>Case study, architecture, and retrospective</summary>
-              <label>Case study (Markdown)<textarea rows={7} value={draft.case_study_md} onChange={(event) => setDraft({ ...draft, case_study_md: event.target.value })} placeholder="## The problem\\n\\n## My contribution\\n\\n## Outcome" /></label>
-              <label>Architecture notes (Markdown)<textarea rows={5} value={draft.architecture_md} onChange={(event) => setDraft({ ...draft, architecture_md: event.target.value })} /></label>
-              <label>What I would do differently<textarea rows={4} value={draft.retrospective_md} onChange={(event) => setDraft({ ...draft, retrospective_md: event.target.value })} /></label>
-            </details>
+            </section>
+            <section className="admin-form-section">
+              <div className="admin-form-section-heading"><span>04 / CASE STUDY NOTES</span><p>Write the complete story with a formatted editor and live preview.</p></div>
+              <p className="admin-help">Build a complete, scannable project story. The preview is sanitized and uses the same Markdown renderer as the public case study.</p>
+              <MarkdownEditor
+                label="Case study"
+                description="Problem, role, approach, outcome, and lessons"
+                rows={14}
+                value={draft.case_study_md}
+                onChange={(case_study_md) => setDraft((current) => ({ ...current, case_study_md }))}
+                placeholder="Tell the story with headings and concise evidence-backed sections."
+                outline={'## Context\n\n## The problem\n\n## My role\n\n## Approach\n\n## Key decisions\n\n## Outcome\n\n## What I learned'}
+              />
+              <div className="admin-markdown-grid">
+                <MarkdownEditor
+                  label="Architecture notes"
+                  description="System design and trade-offs"
+                  rows={9}
+                  value={draft.architecture_md}
+                  onChange={(architecture_md) => setDraft((current) => ({ ...current, architecture_md }))}
+                  placeholder={'## System overview\n\n## Key components\n\n## Data flow\n\n## Trade-offs'}
+                  outline={'## System overview\n\n## Key components\n\n## Data flow\n\n## Trade-offs'}
+                />
+                <MarkdownEditor
+                  label="Retrospective"
+                  description="What you would improve next"
+                  rows={9}
+                  value={draft.retrospective_md}
+                  onChange={(retrospective_md) => setDraft((current) => ({ ...current, retrospective_md }))}
+                  placeholder={'## What worked\n\n## What I would change\n\n## Next steps'}
+                  outline={'## What worked\n\n## What I would change\n\n## Next steps'}
+                />
+              </div>
+            </section>
             <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create hidden draft'}</button>
               {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); setSlugEdited(false); }}>Cancel</button>}</div>
           </form>

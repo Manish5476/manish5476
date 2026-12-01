@@ -727,6 +727,7 @@ Checklist marks describe implementation in the repository; pushing and configuri
 - [x] Inquiry pipeline
 - [x] Analytics dashboard
 - [x] Export / Import JSON, media usage cleanup
+- [x] Responsive admin navigation and section-based project editor with sanitized Markdown preview
 
 ### Phase 9 — Hardening
 - [ ] CSP meta tag

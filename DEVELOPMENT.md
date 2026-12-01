@@ -35,6 +35,8 @@ The SQL migration contains a placeholder admin UID intentionally; it is not safe
 
 The authenticated admin is at `/#/admin`. Theme editing validates light/dark text contrast before saving. Persona controls can pin existing projects and skills, order public sections, and hide or rewrite experience bullets while keeping company, title, dates, and skills fixed. The JD matcher compares pasted text locally against published portfolio data and can create an unpublished persona draft; it does not send the job description to an AI service or suggest adding missing skills as facts.
 
+Project editing is grouped into responsive sections. Case-study, architecture, and retrospective notes use a Markdown toolbar with write/split/preview modes, outline insertion, word counts, and a sanitized live preview.
+
 The Revisions section restores prior updates/deletions for themes, personas, projects, experience, skills, and testimonials. The Media & backups section lists files in the signed-in admin's storage folders, identifies files not referenced by portfolio records, and offers deletion only after confirmation. JSON import is a non-destructive merge by row ID; it does not delete records absent from the file. Backups exclude inquiries, traffic analytics, and the actual bytes of uploaded files.
 
 ## GitHub Pages deployment

@@ -306,7 +306,7 @@ button { color: inherit; }
 .not-found h1 { font-size: clamp(38px, 6vw, 64px); letter-spacing: -.07em; }
 
 .admin-page { min-height: 100vh; padding-bottom: 50px; }
-.admin-panel { width: min(820px, calc(100% - 40px)); margin: 52px auto 80px; padding: clamp(24px, 4vw, 42px); border: 1px solid var(--line); border-radius: 25px; background: var(--surface); box-shadow: var(--shadow-card); }
+.admin-panel { width: min(1180px, calc(100% - 40px)); margin: 42px auto 80px; padding: clamp(22px, 3.2vw, 38px); border: 1px solid var(--line); border-radius: 25px; background: var(--surface); box-shadow: var(--shadow-card); }
 .admin-panel h1 { margin: 14px 0 30px; font-size: clamp(32px, 5vw, 42px); letter-spacing: -.07em; }
 .setup-notice { padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 12px; line-height: 1.8; }
 .setup-notice p { margin-bottom: 0; color: var(--ink-2); }
@@ -327,6 +327,10 @@ button { color: inherit; }
 .admin-section-heading .button { min-height: 38px; }
 .admin-project-form { display: grid; gap: 16px; margin: 0; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
 .admin-project-form > .eyebrow { margin: 0; }
+.admin-form-section { display: grid; gap: 15px; padding: clamp(15px, 2.2vw, 22px); border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.admin-form-section-heading { display: grid; gap: 4px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
+.admin-form-section-heading span { color: var(--accent); font: 9px var(--mono); letter-spacing: .1em; }
+.admin-form-section-heading p { margin: 0; color: var(--ink-2); font-size: 11px; line-height: 1.6; }
 .admin-project-form label { display: grid; gap: 8px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
 .admin-project-basics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .admin-project-form input, .admin-project-form textarea, .admin-project-form select { width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; transition: border-color .16s ease, box-shadow .16s ease; }
@@ -350,8 +354,8 @@ button { color: inherit; }
 .visibility-control { padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; cursor: pointer; color: var(--ink-2); font-size: 10px; transition: border-color .16s ease, background .16s ease, color .16s ease; }
 .visibility-control:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .danger-control { color: #c45050; }
-.admin-nav { display: flex; gap: 7px; overflow-x: auto; margin: -4px 0 8px; padding: 0 0 9px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
-.admin-nav button { flex: 0 0 auto; padding: 9px 13px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 11px; font-weight: 600; }
+.admin-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 7px; margin: -4px 0 8px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.admin-nav button { min-height: 39px; padding: 9px 12px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 11px; font-weight: 600; text-align: left; }
 .admin-nav button:hover, .admin-nav button.is-active { border-color: var(--line); background: var(--surface-solid); color: var(--ink); }
 .admin-nav button.is-active { box-shadow: 0 4px 14px -10px rgba(0,0,0,.35); }
 .admin-section-intro { margin-bottom: 20px; }
@@ -455,6 +459,28 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .admin-project-details summary { color: var(--ink-2); cursor: pointer; font-size: 12px; font-weight: 650; }
 .admin-project-details[open] summary { margin-bottom: 5px; }
 .admin-project-details label { display: grid; gap: 7px; color: var(--ink-2); font-size: 11px; }
+.admin-markdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.markdown-editor { display: grid; min-width: 0; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.markdown-editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.markdown-editor-heading > div:first-child { display: grid; gap: 4px; }
+.markdown-editor-heading strong { color: var(--ink); font-size: 12px; }
+.markdown-editor-heading span { color: var(--ink-3); font-size: 10px; line-height: 1.5; }
+.markdown-view-tabs { display: flex; flex: 0 0 auto; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+.markdown-view-tabs button { padding: 5px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 9px; }
+.markdown-view-tabs button.is-active { background: var(--surface-solid); color: var(--ink); box-shadow: 0 1px 5px rgba(0,0,0,.1); }
+.markdown-toolbar { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.markdown-toolbar button { min-height: 29px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-solid); color: var(--ink-2); cursor: pointer; font-size: 9px; }
+.markdown-toolbar button:hover { border-color: var(--accent); color: var(--ink); }
+.markdown-toolbar .markdown-outline-button { margin-left: auto; }
+.markdown-editor-panels { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 10px; min-width: 0; }
+.markdown-write-panel { display: grid; align-content: start; gap: 7px; min-width: 0; }
+.markdown-write-panel textarea { min-height: 240px; resize: vertical; font: 12px/1.7 var(--mono) !important; }
+.markdown-word-count { color: var(--ink-3); font-size: 9px; }
+.markdown-preview-panel { min-width: 0; min-height: 240px; max-height: 520px; overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); }
+.markdown-preview-panel .markdown-body { margin: 0; }
+.markdown-preview-panel .markdown-body h2, .markdown-preview-panel .markdown-body h3 { margin-top: 1.2em; }
+.markdown-preview-panel .markdown-body p, .markdown-preview-panel .markdown-body li { font-size: 11px; line-height: 1.7; }
+.markdown-preview-empty { margin: 0; color: var(--ink-3); font-size: 11px; line-height: 1.7; }
 .resume-toolbar > div { display: flex; align-items: center; gap: 18px; }
 .resume-document { width: min(820px, calc(100% - 48px)); margin: 55px auto 100px; padding: 60px 70px; border: 1px solid var(--line); background: var(--surface-solid); box-shadow: var(--shadow-card); color: var(--ink); }
 .resume-heading { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 2px solid var(--ink); }
@@ -487,10 +513,21 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
   .proof-strip { flex-wrap: wrap; justify-content: center; column-gap: 24px; }
   .about-grid { grid-template-columns: 1fr 1.2fr; gap: 38px; }
   .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-panel { width: min(100% - 28px, 760px); }
+  .admin-stat-grid, .admin-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 620px) {
   .admin-matcher-columns { grid-template-columns: 1fr; }
+  .admin-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .admin-nav button { min-height: 42px; }
+  .admin-markdown-grid { grid-template-columns: 1fr; }
+  .markdown-editor-heading { display: grid; }
+  .markdown-view-tabs { justify-self: start; }
+  .markdown-editor-panels { grid-template-columns: 1fr; }
+  .markdown-editor-panels.is-write .markdown-preview-panel, .markdown-editor-panels.is-preview .markdown-write-panel { display: none; }
+  .markdown-editor-panels.is-split .markdown-preview-panel { display: none; }
+  .markdown-write-panel textarea { min-height: 200px; }
   html { scroll-padding-top: 76px; }
   .section-wrap { width: calc(100% - 38px); }
   .topbar { top: 9px; width: calc(100% - 20px); min-height: 55px; margin-top: 9px; padding: 0 8px 0 16px; }
