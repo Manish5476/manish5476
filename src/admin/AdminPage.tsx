@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Database, Json } from '../lib/database.types';
+import { safeHttpUrl } from '../lib/utils';
 import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { ProfileSection } from './ProfileSection';
 import { BlogSection } from './BlogSection';
@@ -28,6 +29,13 @@ type AdminSection =
   | 'overview' | 'profile' | 'projects' | 'blog' | 'experience' | 'skills' | 'education'
   | 'certifications' | 'testimonials' | 'personas' | 'inquiries' | 'analytics'
   | 'resume' | 'publish' | 'themes' | 'jd-matcher' | 'revisions' | 'media-backups';
+type ProjectFilter = 'all' | 'visible' | 'drafts';
+
+function AdminIcon({ section }: { section: AdminSection }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d={adminSectionIcons[section]} />
+  </svg>;
+}
 
 const adminSectionGroups: Array<{ label: string; sections: Array<{ id: AdminSection; label: string }> }> = [
   { label: 'Workspace', sections: [
@@ -61,6 +69,27 @@ const adminSectionGroups: Array<{ label: string; sections: Array<{ id: AdminSect
     { id: 'publish', label: 'Publish' },
   ] },
 ];
+
+const adminSectionIcons: Record<AdminSection, string> = {
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  profile: 'M20 21a8 8 0 0 0-16 0 M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  projects: 'm12 3 9 5-9 5-9-5 9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+  blog: 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5',
+  experience: 'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2',
+  skills: 'm12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z M19 16v5 M16.5 18.5h5',
+  education: 'M2 9l10-5 10 5-10 5L2 9z M6 11v5c3.5 3 8.5 3 12 0v-5 M22 9v6',
+  certifications: 'M12 3l2.2 2 3-.1.8 2.9 2.4 1.8-1.2 2.8.7 2.9-2.8 1.1-1.2 2.7-2.8-1.1-2.8 1.1-1.2-2.7-2.8-1.1.7-2.9-1.2-2.8 2.4-1.8.8-2.9 3 .1L12 3z M9 12l2 2 4-4',
+  testimonials: 'M4 5h16v12H9l-5 4z M8 9h8 M8 13h5',
+  personas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M20 8v6 M17 11h6',
+  inquiries: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  analytics: 'M3 3v18h18 M7 14l4-4 4 3 6-7',
+  resume: 'M6 3h9l5 5v13H6z M14 3v6h6 M9 13h8 M9 17h8',
+  publish: 'M12 19V5 M6 11l6-6 6 6 M4 21h16',
+  themes: 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 2 2 0 0 1 1.4-3.4H18a3 3 0 0 0 3-3 8.9 8.9 0 0 0-9-8.2z M7.5 10h.01 M10 7h.01 M15 7h.01 M17 10h.01',
+  'jd-matcher': 'M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h3 M16 15l2 2 4-5',
+  revisions: 'M3 12a9 9 0 1 0 2.6-6.4L3 8 M3 3v5h5 M12 7v5l3 2',
+  'media-backups': 'M3 5h18v14H3z M8 13l3-3 6 7 M14 14l2-2 5 6 M8 9h.01',
+};
 
 type AdminProject = {
   id: string;
@@ -187,6 +216,117 @@ export function Component() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
   const [projectEditorOpen, setProjectEditorOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState('');
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState('');
+  const commandDialogRef = useRef<HTMLDialogElement>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(false);
+  const mobileNavRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const hadMobileNavOpen = useRef(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const saved = localStorage.getItem('portfolio-theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+      return document.documentElement.dataset.mode === 'dark' || window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+    } catch {
+      return document.documentElement.dataset.mode === 'dark' || window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+    }
+  });
+  const activeSectionLabel = useMemo(
+    () => adminSectionGroups.flatMap((group) => group.sections).find((section) => section.id === activeSection)?.label ?? 'Overview',
+    [activeSection],
+  );
+  const filteredProjects = useMemo(() => {
+    const query = projectSearch.trim().toLowerCase();
+    return projects.filter((project) => {
+      const matchesFilter = projectFilter === 'all' || (projectFilter === 'visible' ? project.is_visible : !project.is_visible);
+      const matchesSearch = !query || [project.title, project.slug, project.tagline ?? '', project.category ?? '']
+        .some((value) => value.toLowerCase().includes(query));
+      return matchesFilter && matchesSearch;
+    });
+  }, [projects, projectFilter, projectSearch]);
+  const filteredCommands = useMemo(
+    () => adminSectionGroups.flatMap((group) => group.sections.map((section) => ({ ...section, group: group.label })))
+      .filter((section) => `${section.label} ${section.group}`.toLowerCase().includes(commandQuery.trim().toLowerCase())),
+    [commandQuery],
+  );
+
+  useEffect(() => {
+    document.documentElement.dataset.mode = darkMode ? 'dark' : 'light';
+    try {
+      localStorage.setItem('portfolio-theme', darkMode ? 'dark' : 'light');
+    } catch {
+      return;
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 860px)');
+    const updateViewport = () => {
+      setMobileViewport(media.matches);
+      if (!media.matches) setMobileNavOpen(false);
+    };
+    updateViewport();
+    media.addEventListener('change', updateViewport);
+    return () => media.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    function handleShortcuts(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && user) {
+        event.preventDefault();
+        setCommandQuery('');
+        setCommandOpen(true);
+      }
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    }
+    window.addEventListener('keydown', handleShortcuts);
+    return () => window.removeEventListener('keydown', handleShortcuts);
+  }, [user]);
+
+  useEffect(() => {
+    if (commandOpen) setMobileNavOpen(false);
+  }, [commandOpen]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      if (hadMobileNavOpen.current) menuButtonRef.current?.focus();
+      hadMobileNavOpen.current = false;
+      return;
+    }
+
+    hadMobileNavOpen.current = true;
+    const rail = mobileNavRef.current;
+    rail?.querySelector<HTMLButtonElement>('.admin-nav button.is-active')?.focus();
+    function keepFocusInRail(event: KeyboardEvent) {
+      if (event.key !== 'Tab' || !rail) return;
+      const focusable = [...rail.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener('keydown', keepFocusInRail);
+    return () => window.removeEventListener('keydown', keepFocusInRail);
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
+    const dialog = commandDialogRef.current;
+    if (!dialog) return;
+    if (commandOpen && !dialog.open) dialog.showModal();
+    else if (!commandOpen && dialog.open) dialog.close();
+  }, [commandOpen]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -433,23 +573,65 @@ export function Component() {
   }
 
   return <main className="admin-page">
-    <header className="case-nav"><Link className="wordmark" to="/"><span className="wordmark-dot" /><span className="wordmark-label">{siteName}</span></Link><Link className="text-link" to="/">View public site ↗</Link></header>
-    <section className="admin-panel">
-      <p className="eyebrow">PRIVATE / COMMAND CENTER</p>
-      <h1>{user ? 'Content, at a glance.' : 'Welcome back.'}</h1>
-      {!supabase ? <div className="setup-notice" role="status"><strong>Supabase isn't configured yet.</strong><p>Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to your local `.env` file after creating the project and applying the migration.</p></div> :
-        !user ? <form className="admin-form" onSubmit={signIn}>
-          <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
-          <button className="button button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
-        </form> : <div className="admin-content">
-          <div className="admin-toolbar"><p>Signed in as {user.email}</p><button className="button button-quiet" onClick={signOut}>Sign out</button></div>
+    {!supabase || !user ? <div className="admin-login-shell">
+      <header className="admin-hud admin-login-hud">
+        <Link className="admin-brand" to="/"><span className="wordmark-dot" /><span>{siteName}</span><kbd>COMMAND CENTER</kbd></Link>
+        <Link className="admin-public-link" to="/">View public site <span aria-hidden="true">↗</span></Link>
+      </header>
+      <section className="admin-login-card">
+        <p className="eyebrow">PRIVATE / COMMAND CENTER</p>
+        <h1>{supabase ? 'Welcome back.' : 'Setup required.'}</h1>
+        {!supabase
+          ? <div className="setup-notice" role="status"><strong>Supabase isn't configured yet.</strong><p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your local <code>.env</code> file after creating the project and applying the migration.</p></div>
+          : <form className="admin-form" onSubmit={signIn}>
+            <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+            <button className="button button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
+            {error && <p className="form-error" role="alert">{error}</p>}
+          </form>}
+      </section>
+    </div> : <div className="admin-shell">
+      <header className="admin-hud">
+        <div className="admin-hud-identity">
+          <button ref={menuButtonRef} className="admin-menu-trigger" type="button" aria-label="Open admin navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(true)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <Link className="admin-brand" to="/"><span className="wordmark-dot" /><span>{siteName}</span></Link>
+          <kbd className="admin-command-badge">COMMAND CENTER</kbd>
+          <span className="admin-breadcrumb" aria-current="page"><span aria-hidden="true">/</span> {activeSectionLabel}</span>
+        </div>
+        <div className="admin-hud-actions">
+          <button className="admin-command-trigger" type="button" aria-keyshortcuts="Meta+K Control+K" onClick={() => { setCommandQuery(''); setCommandOpen(true); }}>
+            <span>Quick command</span><kbd>⌘ K</kbd>
+          </button>
+          <button className="admin-mode-toggle" type="button" aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`} title={`Switch to ${darkMode ? 'light' : 'dark'} mode`} onClick={() => setDarkMode((current) => !current)}>
+            {darkMode
+              ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+              : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5z" /></svg>}
+          </button>
+          <Link className="admin-public-link" to="/">View public site <span aria-hidden="true">↗</span></Link>
+        </div>
+      </header>
+      <div className="admin-workspace">
+        {mobileNavOpen && <button className="admin-rail-backdrop" type="button" aria-label="Close admin navigation" onClick={() => setMobileNavOpen(false)} />}
+        <aside ref={mobileNavRef} className={`admin-rail${mobileNavOpen ? ' is-open' : ''}`} aria-label="Admin workspace" aria-hidden={mobileViewport && !mobileNavOpen} inert={mobileViewport && !mobileNavOpen}>
+          <div className="admin-rail-heading"><span className="eyebrow">WORKSPACE</span><button type="button" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}>×</button></div>
           <nav className="admin-nav" aria-label="Admin sections">
             {adminSectionGroups.map((group) => <div className="admin-nav-group" key={group.label}>
               <span className="admin-nav-group-label">{group.label}</span>
-              {group.sections.map((section) => <button className={activeSection === section.id ? 'is-active' : ''} type="button" key={section.id} aria-current={activeSection === section.id ? 'page' : undefined} onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+              {group.sections.map((section) => <button className={activeSection === section.id ? 'is-active' : ''} type="button" key={section.id} aria-current={activeSection === section.id ? 'page' : undefined} onClick={() => { setActiveSection(section.id); setMobileNavOpen(false); }}>
+                <AdminIcon section={section.id} /><span>{section.label}</span>
+                {section.id === 'projects' && projects.length > 0 && <span className="admin-nav-count">{projects.length}</span>}
+              </button>)}
             </div>)}
           </nav>
+          <footer className="admin-account">
+            <div className="admin-account-user"><span className="admin-avatar">{(siteName.trim()[0] || user.email?.[0] || 'M').toUpperCase()}</span><span className="admin-account-email">{user.email || 'Signed in'}</span></div>
+            <div className="admin-account-security"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3z M9 12l2 2 4-4" /></svg><span>RLS Protected</span></div>
+            <button className="admin-signout" type="button" onClick={() => void signOut()}>Sign out <span aria-hidden="true">↗</span></button>
+          </footer>
+        </aside>
+        <section className="admin-main-pane" aria-label={`${activeSectionLabel} workspace`}>
           <div className="admin-main-content">
           {activeSection === 'overview' && <AdminDashboard onNavigate={(section) => setActiveSection(section)} />}
           {activeSection === 'profile' && <ProfileSection userId={user.id} onNameChange={(name) => setSiteName(name.trim() || 'Portfolio')} />}
@@ -469,7 +651,7 @@ export function Component() {
           {activeSection === 'resume' && <AdminResumeSection userId={user.id} />}
           {activeSection === 'publish' && <AdminPublishSection />}
           {activeSection === 'projects' && <>
-          <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-primary" type="button" onClick={startProject}>Add project</button></div>
+          <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-primary admin-primary-cta" type="button" onClick={startProject}><span aria-hidden="true">+</span> Add project</button></div>
           <AdminDrawer open={projectEditorOpen} title={editingId ? 'Edit project' : 'Add project'} description="Create a draft, then make it visible when it’s ready." onClose={() => setProjectEditorOpen(false)} wide>
           <form className="admin-project-form" onSubmit={(event) => void saveProject(event)}>
             <p className="eyebrow">{editingId ? 'EDIT PROJECT' : 'NEW DRAFT'}</p>
@@ -578,20 +760,54 @@ export function Component() {
           </AdminDrawer>
           {projectsLoading ? <p className="admin-empty">Loading projects…</p> :
             projects.length === 0 ? error ? null : <div className="admin-empty"><strong>No projects yet</strong><p>Add your first project. It will stay hidden until you make it visible.</p></div> :
-            <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
-              <thead><tr><th>Project</th><th>Slug</th><th>Tier / Status</th><th>Visibility</th><th>Actions</th></tr></thead>
-              <tbody>{projects.map((project) => <tr key={project.id}>
-                <td><strong>{project.title}</strong></td><td>{project.slug}</td><td>{project.tier} · {project.status.replaceAll('_', ' ')}</td>
-                <td><button className="visibility-control" type="button" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button></td>
-                <td><div className="admin-project-actions"><button className="visibility-control" type="button" onClick={() => editProject(project)}>Edit</button><button className="visibility-control danger-control" type="button" onClick={() => void deleteProject(project)}>Delete</button></div></td>
-              </tr>)}</tbody>
-            </table></div>}
+            <>
+              <div className="admin-table-toolbar">
+                <label className="admin-table-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span className="sr-only">Search projects</span><input type="search" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="Search projects…" /></label>
+                <div className="admin-project-filters" role="group" aria-label="Filter projects by visibility">
+                  {(['all', 'visible', 'drafts'] as const).map((filter) => <button type="button" key={filter} aria-pressed={projectFilter === filter} className={projectFilter === filter ? 'is-active' : ''} onClick={() => setProjectFilter(filter)}>{filter === 'all' ? 'All' : filter === 'visible' ? 'Visible' : 'Drafts'}<span>{filter === 'all' ? projects.length : projects.filter((project) => filter === 'visible' ? project.is_visible : !project.is_visible).length}</span></button>)}
+                </div>
+              </div>
+              {filteredProjects.length === 0
+                ? <div className="admin-empty"><strong>No matching projects</strong><p>Change your search or visibility filter.</p></div>
+                : <div className="admin-table-wrap admin-project-table-wrap"><table className="admin-table admin-crud-table admin-project-table">
+                  <thead><tr><th>Project</th><th>Slug / preview</th><th>Tier</th><th>Status</th><th>Visibility</th><th>Actions</th></tr></thead>
+                  <tbody>{filteredProjects.map((project) => {
+                    const coverUrl = safeHttpUrl(project.cover_url);
+                    const previewUrl = safeHttpUrl(project.live_url);
+                    return <tr key={project.id}>
+                      <td><div className="admin-project-cell">
+                        {coverUrl ? <img className="admin-project-thumb" src={coverUrl} alt="" /> : <span className="admin-project-monogram">{project.title.slice(0, 1).toUpperCase() || 'P'}</span>}
+                        <div><strong>{project.title}</strong><small>{project.tagline || project.category || 'Portfolio project'}</small></div>
+                      </div></td>
+                      <td><div className="admin-project-slug"><code>{project.slug}</code>{previewUrl && <a href={previewUrl} target="_blank" rel="noreferrer" aria-label={`Open live preview for ${project.title}`}>↗</a>}</div></td>
+                      <td><span className={`admin-status-pill tier-${project.tier}`}>{project.tier.replaceAll('_', ' ')}</span></td>
+                      <td><span className={`admin-status-pill status-${project.status}`}>{project.status === 'live' && <i aria-hidden="true" />}{project.status.replaceAll('_', ' ')}</span></td>
+                      <td><button className={`admin-visibility-pill${project.is_visible ? ' is-visible' : ''}`} type="button" aria-label={`${project.is_visible ? 'Hide' : 'Show'} ${project.title} on the public site`} onClick={() => void toggleVisibility(project)}><i aria-hidden="true" />{project.is_visible ? 'Visible' : 'Draft'}</button></td>
+                      <td><div className="admin-table-actions">
+                        <button className="admin-row-action" type="button" onClick={() => editProject(project)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z" /></svg>Edit</button>
+                        <button className="admin-row-action admin-delete-action" type="button" onClick={() => void deleteProject(project)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>Delete</button>
+                      </div></td>
+                    </tr>;
+                  })}</tbody>
+                </table></div>}
+            </>}
           </>}
           {error && !(activeSection === 'projects' && projectEditorOpen) && <p className="form-error" role="alert">{error}</p>}
-          <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
           </div>
-        </div>}
-      {!user && error && <p className="form-error" role="alert">{error}</p>}
-    </section>
+        </section>
+      </div>
+      <dialog ref={commandDialogRef} className="admin-command-dialog" aria-labelledby="admin-command-title" onClose={() => setCommandOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) setCommandOpen(false); }}>
+        <div className="admin-command-panel">
+          <header><span id="admin-command-title">Jump to a workspace</span><kbd>ESC</kbd></header>
+          <label className="admin-command-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span className="sr-only">Search admin sections</span><input autoFocus value={commandQuery} onChange={(event) => setCommandQuery(event.target.value)} placeholder="Search sections…" /></label>
+          <div className="admin-command-results">
+            {filteredCommands.map((section) => <button type="button" key={section.id} onClick={() => { setActiveSection(section.id); setCommandOpen(false); }}>
+              <AdminIcon section={section.id} /><span>{section.label}</span><small>{section.group}</small><kbd>↵</kbd>
+            </button>)}
+            {filteredCommands.length === 0 && <p>No matching sections.</p>}
+          </div>
+        </div>
+      </dialog>
+    </div>}
   </main>;
 }
