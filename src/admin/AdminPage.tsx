@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 
 type AdminProject = {
   id: string;
@@ -13,8 +14,11 @@ type AdminProject = {
   status: 'live' | 'in_development' | 'archived' | 'handed_over';
   is_visible: boolean;
   sort_order: number;
+  live_url: string | null;
 };
-type ProjectDraft = Pick<AdminProject, 'title' | 'slug' | 'tagline' | 'kind' | 'tier' | 'status'>;
+type ProjectDraft = Pick<AdminProject, 'title' | 'slug' | 'tagline' | 'kind' | 'tier' | 'status'> & {
+  live_url: string;
+};
 type ProjectKind = ProjectDraft['kind'];
 type ProjectTier = ProjectDraft['tier'];
 type ProjectStatus = ProjectDraft['status'];
@@ -38,6 +42,7 @@ const emptyDraft: ProjectDraft = {
   kind: 'project',
   tier: 'shipped',
   status: 'in_development',
+  live_url: '',
 };
 
 export function Component() {
@@ -49,6 +54,8 @@ export function Component() {
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectDraft>(emptyDraft);
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [projectsLoading, setProjectsLoading] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -66,11 +73,17 @@ export function Component() {
 
   useEffect(() => {
     if (!supabase || !user) return;
-    supabase.from('projects').select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order').order('sort_order')
+    let active = true;
+    setProjectsLoading(true);
+    setError('');
+    supabase.from('projects').select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order,live_url').order('sort_order')
       .then(({ data, error: queryError }) => {
+        if (!active) return;
         if (queryError) setError(queryError.message);
         else setProjects((data ?? []) as AdminProject[]);
+        setProjectsLoading(false);
       });
+    return () => { active = false; };
   }, [user]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -94,17 +107,30 @@ export function Component() {
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) {
-      setError('Slug must contain lowercase letters, numbers, and single hyphens.');
+    const slug = draft.slug.trim();
+    const liveUrl = draft.live_url.trim();
+    if (!isValidProjectSlug(slug)) {
+      setError('Use a short slug like “apex-infinity”. Put the full website address in Live project URL.');
+      return;
+    }
+    if (liveUrl && !/^https?:\/\/\S+$/i.test(liveUrl)) {
+      setError('Live project URL must start with https:// or http://.');
       return;
     }
 
     setBusy(true);
     setError('');
+    const payload = {
+      ...draft,
+      title: draft.title.trim(),
+      slug,
+      tagline: draft.tagline?.trim() || null,
+      live_url: liveUrl || null,
+    };
     const result = editingId
-      ? await supabase.from('projects').update(draft).eq('id', editingId)
+      ? await supabase.from('projects').update(payload).eq('id', editingId)
       : await supabase.from('projects').insert({
-          ...draft,
+          ...payload,
           is_visible: false,
           sort_order: projects.length,
         });
@@ -116,7 +142,7 @@ export function Component() {
 
     const { data, error: refreshError } = await supabase
       .from('projects')
-      .select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order')
+      .select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order,live_url')
       .order('sort_order');
     if (refreshError) {
       setError(refreshError.message);
@@ -125,6 +151,7 @@ export function Component() {
     setProjects((data ?? []) as AdminProject[]);
     setEditingId(null);
     setDraft(emptyDraft);
+    setSlugEdited(false);
   }
 
   function editProject(project: AdminProject) {
@@ -136,7 +163,9 @@ export function Component() {
       kind: project.kind,
       tier: project.tier,
       status: project.status,
+      live_url: project.live_url ?? '',
     });
+    setSlugEdited(true);
   }
 
   async function deleteProject(project: AdminProject) {
@@ -165,24 +194,47 @@ export function Component() {
           <button className="button button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
         </form> : <div className="admin-content">
           <div className="admin-toolbar"><p>Signed in as {user.email}</p><button className="button button-quiet" onClick={signOut}>Sign out</button></div>
-          <div className="admin-section-heading"><h2>Projects</h2><button className="button button-quiet" onClick={() => {
+          <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-quiet" onClick={() => {
             setEditingId(null);
             setDraft(emptyDraft);
+            setSlugEdited(false);
+            setError('');
           }}>Add a project</button></div>
           <form className="admin-project-form" onSubmit={(event) => void saveProject(event)}>
             <p className="eyebrow">{editingId ? 'EDIT PROJECT' : 'NEW DRAFT'}</p>
-            <label>Title<input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} required maxLength={120} /></label>
-            <label>Slug<input value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
-            <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={2} /></label>
+            <div className="admin-project-basics">
+              <label>Project title<input value={draft.title} onChange={(event) => {
+                const title = event.target.value;
+                setDraft((current) => ({
+                  ...current,
+                  title,
+                  slug: slugEdited && current.slug ? current.slug : slugifyProjectTitle(title),
+                }));
+              }} required maxLength={120} placeholder="Apex Infinity" /></label>
+              <label>Project slug<input value={draft.slug} onChange={(event) => {
+                setSlugEdited(true);
+                setDraft({ ...draft, slug: event.target.value.toLowerCase() });
+                setError('');
+              }} required maxLength={100} autoCapitalize="none" spellCheck={false} aria-describedby="project-slug-help" aria-invalid={Boolean(draft.slug) && !isValidProjectSlug(draft.slug)} />
+                <span className="admin-help" id="project-slug-help">Auto-created from the title. Use lowercase words and hyphens, e.g. <code>apex-infinity</code>.</span>
+              </label>
+            </div>
+            <label><span>Live project URL <span className="admin-label-note">Optional</span></span><input type="url" value={draft.live_url} onChange={(event) => {
+              setDraft({ ...draft, live_url: event.target.value });
+              setError('');
+            }} placeholder="https://apex-infinity.example" autoCapitalize="none" /></label>
+            <p className="admin-help">Paste the full website address here. The slug above is only used in the portfolio page URL.</p>
+            <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={3} placeholder="What does this project do?" /></label>
             <div className="admin-form-row">
               <label>Kind<select value={draft.kind} onChange={(event) => { if (isProjectKind(event.target.value)) setDraft({ ...draft, kind: event.target.value }); }}><option value="project">Project</option><option value="venture">Venture</option></select></label>
               <label>Tier<select value={draft.tier} onChange={(event) => { if (isProjectTier(event.target.value)) setDraft({ ...draft, tier: event.target.value }); }}><option value="flagship">Flagship</option><option value="shipped">Shipped</option><option value="lab">Lab</option></select></label>
               <label>Status<select value={draft.status} onChange={(event) => { if (isProjectStatus(event.target.value)) setDraft({ ...draft, status: event.target.value }); }}><option value="in_development">In development</option><option value="live">Live</option><option value="handed_over">Handed over</option><option value="archived">Archived</option></select></label>
             </div>
             <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create hidden draft'}</button>
-              {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); }}>Cancel</button>}</div>
+              {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); setSlugEdited(false); }}>Cancel</button>}</div>
           </form>
-          {projects.length === 0 ? <p>No projects found, or database access was denied by RLS.</p> :
+          {projectsLoading ? <p className="admin-empty">Loading projects…</p> :
+            projects.length === 0 ? error ? null : <div className="admin-empty"><strong>No projects yet</strong><p>Add your first project above. It will stay hidden until you make it visible.</p></div> :
             <ul className="admin-project-list">{projects.map((project) => <li key={project.id}><div><strong>{project.title}</strong><span>{project.slug} · {project.tier} · {project.status}</span></div>
               <div className="admin-project-actions"><button className="visibility-control" onClick={() => editProject(project)}>Edit</button><button className="visibility-control" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button><button className="visibility-control danger-control" onClick={() => void deleteProject(project)}>Delete</button></div></li>)}</ul>}
         </div>}
