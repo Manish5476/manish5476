@@ -547,8 +547,8 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .admin-project-details summary { color: var(--ink-2); cursor: pointer; font-size: 12px; font-weight: 650; }
 .admin-project-details[open] summary { margin-bottom: 5px; }
 .admin-project-details label { display: grid; gap: 7px; color: var(--ink-2); font-size: 11px; }
-.admin-markdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.markdown-editor { display: grid; min-width: 0; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 26px -22px rgba(18, 24, 28, .35); }
+.admin-markdown-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.markdown-editor { display: grid; min-width: 0; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 26px -22px rgba(18, 24, 28, .35); container-type: inline-size; }
 .markdown-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .markdown-editor-heading > div:first-child { display: grid; gap: 4px; }
 .markdown-editor-heading strong { color: var(--ink); font-size: 13px; }
@@ -563,7 +563,9 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .markdown-toolbar .markdown-spellcheck-button { margin-left: auto; color: var(--ink-3); }
 .markdown-toolbar .markdown-spellcheck-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
 .markdown-toolbar .markdown-outline-button { margin-left: auto; }
-.markdown-editor-panels { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: stretch; gap: 12px; min-width: 0; }
+.markdown-editor-panels { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; min-width: 0; }
+.markdown-editor-panels.is-write .markdown-preview-panel, .markdown-editor-panels.is-preview .markdown-write-panel { display: none; }
+.markdown-editor-panels.is-split { grid-template-columns: minmax(0, 1fr); }
 .markdown-write-panel { display: grid; align-content: start; gap: 7px; min-width: 0; }
 .markdown-write-panel textarea { min-height: 260px; resize: vertical; padding: 15px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-solid); color: var(--ink); font: 13px/1.8 var(--mono) !important; tab-size: 2; }
 .blog-editor-form .markdown-write-panel textarea { min-height: 340px; }
@@ -585,6 +587,9 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .markdown-preview-panel .markdown-body pre code { padding: 0; background: transparent; color: var(--ink); }
 .markdown-preview-panel .markdown-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .markdown-preview-empty { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+@container (min-width: 720px) {
+  .markdown-editor-panels.is-split { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+}
 .resume-toolbar > div { display: flex; align-items: center; gap: 18px; }
 .resume-document { width: min(820px, calc(100% - 48px)); margin: 55px auto 100px; padding: 60px 70px; border: 1px solid var(--line); background: var(--surface-solid); box-shadow: var(--shadow-card); color: var(--ink); }
 .resume-heading { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 2px solid var(--ink); }
@@ -635,8 +640,7 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
   .admin-markdown-grid { grid-template-columns: 1fr; }
   .markdown-editor-heading { display: grid; }
   .markdown-view-tabs { justify-self: start; }
-  .markdown-editor-panels { grid-template-columns: 1fr; }
-  .markdown-editor-panels.is-write .markdown-preview-panel, .markdown-editor-panels.is-preview .markdown-write-panel { display: none; }
+  .markdown-editor-panels { grid-template-columns: minmax(0, 1fr); }
   .markdown-write-panel textarea { min-height: 180px; }
   .blog-editor-form .markdown-write-panel textarea { min-height: 240px; }
   html { scroll-padding-top: 76px; }

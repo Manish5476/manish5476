@@ -25,9 +25,7 @@ const toolbar: Array<{ label: string; format: MarkdownFormat }> = [
 ];
 
 export function MarkdownEditor({ label, value, onChange, description, placeholder, rows = 9, outline }: Props) {
-  const [mode, setMode] = useState<'write' | 'split' | 'preview'>(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 620px)').matches ? 'write' : 'split',
-  );
+  const [mode, setMode] = useState<'write' | 'split' | 'preview'>('write');
   const [spellcheck, setSpellcheck] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
@@ -44,6 +42,42 @@ export function MarkdownEditor({ label, value, onChange, description, placeholde
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      const input = event.currentTarget;
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      if (event.shiftKey) {
+        const lineStart = value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+        const indentation = value.slice(lineStart, start).match(/^\s*/)?.[0] ?? '';
+        const removeCount = Math.min(2, indentation.length);
+        if (!removeCount) return;
+        onChange(`${value.slice(0, lineStart)}${value.slice(lineStart + removeCount)}`);
+        requestAnimationFrame(() => {
+          input.focus();
+          input.setSelectionRange(Math.max(lineStart, start - removeCount), Math.max(lineStart, end - removeCount));
+        });
+      } else if (start === end) {
+        onChange(`${value.slice(0, start)}  ${value.slice(end)}`);
+        requestAnimationFrame(() => {
+          input.focus();
+          input.setSelectionRange(start + 2, start + 2);
+        });
+      } else {
+        const lineStart = value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+        const nextLine = value.indexOf('\n', end);
+        const lineEnd = nextLine === -1 ? value.length : nextLine;
+        const block = value.slice(lineStart, lineEnd);
+        const indented = block.split('\n').map((line) => `  ${line}`).join('\n');
+        onChange(`${value.slice(0, lineStart)}${indented}${value.slice(lineEnd)}`);
+        requestAnimationFrame(() => {
+          input.focus();
+          input.setSelectionRange(lineStart, lineStart + indented.length);
+        });
+      }
+      return;
+    }
+
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
     const shortcuts: Record<string, MarkdownFormat> = { b: 'bold', i: 'italic', k: 'link' };
     const format = shortcuts[event.key.toLowerCase()];
