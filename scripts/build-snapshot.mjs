@@ -1,0 +1,79 @@
+import 'dotenv/config';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { seedContent } from '../src/data/seed.ts';
+
+const url = process.env.VITE_SUPABASE_URL?.trim();
+const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+if (Boolean(url) !== Boolean(key)) {
+  throw new Error('Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or neither.');
+}
+
+async function fetchRows(table, query) {
+  const response = await fetch(`${url}/rest/v1/${table}?${query}`, {
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Snapshot request for ${table} failed (${response.status}): ${await response.text()}`);
+  }
+  return response.json();
+}
+
+let content = seedContent;
+if (url && key) {
+  const [configRows, personaRows, projects, experiences, skills] = await Promise.all([
+    fetchRows('site_config', 'select=*&id=eq.1&limit=1'),
+    fetchRows('personas', 'select=*&is_published=eq.true'),
+    fetchRows('projects', 'select=*&is_visible=eq.true&order=sort_order.asc'),
+    fetchRows('experiences', 'select=*&is_visible=eq.true&order=sort_order.asc'),
+    fetchRows('skills', 'select=*&is_visible=eq.true&order=sort_order.asc'),
+  ]);
+  const config = configRows[0];
+  const slugById = new Map(projects.map((project) => [project.id, project.slug]));
+
+  content = {
+    config: config
+      ? {
+          active_persona_id: config.active_persona_id ?? null,
+          full_name: config.full_name ?? seedContent.config.full_name,
+          role_title: config.role_title ?? seedContent.config.role_title,
+          location: config.location ?? null,
+          email: config.email ?? null,
+          availability: config.availability ?? seedContent.config.availability,
+          links: config.links ?? seedContent.config.links,
+        }
+      : seedContent.config,
+    personas: personaRows.map((persona) => ({
+          id: persona.id,
+          slug: persona.slug,
+          label: persona.label,
+          headline: persona.headline ?? seedContent.personas[0].headline,
+          subheadline: persona.subheadline ?? seedContent.personas[0].subheadline,
+          bio: persona.bio ?? '',
+          pinned_project_slugs: (persona.pinned_project_ids ?? [])
+            .map((id) => slugById.get(id))
+            .filter(Boolean),
+          section_order: persona.section_order ?? seedContent.personas[0].section_order,
+          is_published: persona.is_published,
+          is_unlisted: persona.is_unlisted,
+          expires_at: persona.expires_at,
+        })),
+    projects,
+    experiences: experiences.map((experience) => ({
+          ...experience,
+          bullets: Array.isArray(experience.bullets) ? experience.bullets : [],
+          tags: experience.tags ?? [],
+          location: experience.location ?? null,
+          start_date: experience.start_date ?? null,
+          end_date: experience.end_date ?? null,
+        })),
+    skills,
+  };
+}
+
+await mkdir('public', { recursive: true });
+await writeFile('public/content.json', JSON.stringify(content, null, 2));
+console.log(`Content snapshot ready: ${content.projects.length} projects, ${content.personas.length} personas.`);

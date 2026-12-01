@@ -1,0 +1,527 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { loadContent } from '../lib/content';
+import { track } from '../lib/track';
+import { safeHttpUrl } from '../lib/utils';
+import { orderByPinned, resolvePersona } from '../lib/persona';
+import { seedContent } from '../data/seed';
+import type { PortfolioContent, Project } from '../types';
+
+function useContent() {
+  const [content, setContent] = useState<PortfolioContent>(seedContent);
+  const [refreshed, setRefreshed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadContent()
+      .then((next) => {
+        if (active) setContent(next);
+      })
+      .catch((error: unknown) => {
+        console.error('Portfolio content refresh failed:', error);
+      })
+      .finally(() => {
+        if (active) setRefreshed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { content, refreshed };
+}
+
+function useTheme() {
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('portfolio-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+    try {
+      localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light');
+    } catch {
+      // Theme preference remains usable when storage is unavailable.
+    }
+  }, [dark]);
+
+  return [dark, () => setDark((value) => !value)] as const;
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="eyebrow">{children}</p>;
+}
+
+function ProjectCard({ project, index }: { project: Project; index: number }) {
+  const status = project.status.replaceAll('_', ' ');
+  const isVenture = project.kind === 'venture';
+
+  return (
+    <article className={`project-card project-card-${index % 2 === 0 ? 'mint' : 'violet'}`}>
+      <div className="project-card-topline">
+        <span className="project-index">0{index + 1} / {isVenture ? 'VENTURE' : 'PROJECT'}</span>
+        <span className="status"><i aria-hidden="true" />{status}</span>
+      </div>
+      <div className="project-art" aria-hidden="true">
+        {isVenture ? (
+          <div className="venture-mark"><span>APEX</span><span>∞</span></div>
+        ) : (
+          <div className="trip-mark">
+            <span className="trip-orbit orbit-one" />
+            <span className="trip-orbit orbit-two" />
+            <span className="trip-center">TS</span>
+          </div>
+        )}
+        <span className="art-caption">{project.category ?? 'INDEPENDENT BUILD'}</span>
+      </div>
+      <div className="project-card-copy">
+        <div>
+          <Eyebrow>{project.tier}</Eyebrow>
+          <h3>{project.title}</h3>
+          <p>{project.tagline}</p>
+        </div>
+        <div className="project-detail-row">
+          {project.metrics.length ? (
+            project.metrics.slice(0, 2).map((metric) => (
+              <div className="project-metric" key={metric.label}>
+                <span>{metric.label}</span><strong>{metric.value}</strong>
+              </div>
+            ))
+          ) : (
+            <div className="project-metric proof-pending">
+              <span>CASE STUDY</span><strong>Details in progress</strong>
+            </div>
+          )}
+          <Link
+            className="text-link"
+            to={`/work/${project.slug}`}
+            onClick={() => void track('project_open', { project: project.slug })}
+            aria-label={`Read about ${project.title}`}
+          >
+            Explore <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function TopNav({ dark, onThemeToggle }: { dark: boolean; onThemeToggle: () => void }) {
+  return (
+    <header className="topbar">
+      <a className="wordmark" href="#top" aria-label="Manish, home"><span className="wordmark-dot" />M.</a>
+      <nav className="desktop-nav" aria-label="Main navigation">
+        <a href="#work">Selected work</a>
+        <a href="#about">About</a>
+        <a href="#skills">Toolkit</a>
+      </nav>
+      <div className="nav-actions">
+        <span className="availability"><i aria-hidden="true" />Open to building</span>
+        <button className="icon-button theme-toggle" onClick={onThemeToggle} aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}>
+          {dark ? '☼' : '◐'}
+        </button>
+        <a className="nav-cta" href="#contact">Let's talk <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+  );
+}
+
+function IdentityCard({ name, role, github }: { name: string; role: string; github?: string }) {
+  const [flipped, setFlipped] = useState(false);
+
+  return (
+    <div className={`identity-shell ${flipped ? 'is-flipped' : ''}`}>
+      <div className="identity-card">
+        {!flipped ? (
+          <div className="identity-face identity-front">
+            <div className="card-glass-shape" aria-hidden="true" />
+            <div className="identity-top">
+              <span className="identity-chip">DIGITAL BUILDER / 001</span>
+              <span className="identity-live"><i aria-hidden="true" />IN THE WORK</span>
+            </div>
+            <div className="identity-monogram" aria-hidden="true">M<span>.</span></div>
+            <div className="identity-bottom">
+              <div><span className="identity-label">NAME / ROLE</span><strong>{name}</strong><span>{role.split('·')[0].trim()}</span></div>
+              <span className="identity-mark">MM<br />26</span>
+            </div>
+          </div>
+        ) : (
+          <div className="identity-face identity-back">
+            <div className="identity-top"><span className="identity-chip">CONNECT / 002</span><span>↗</span></div>
+            <div className="contact-orbit" aria-hidden="true"><span>M</span></div>
+            <div className="identity-links">
+              <span className="identity-label">FIND ME ON THE INTERNET</span>
+              {github && <a href={github} target="_blank" rel="noreferrer">GitHub <span>↗</span></a>}
+              <span>LinkedIn profile pending</span>
+            </div>
+          </div>
+        )}
+      </div>
+      <button className="flip-control" onClick={() => setFlipped((value) => !value)} aria-pressed={flipped}>
+        {flipped ? '↶ Turn card' : '↻ Flip to connect'}
+      </button>
+    </div>
+  );
+}
+
+function Hero({ content, persona }: { content: PortfolioContent; persona: ReturnType<typeof resolvePersona> }) {
+  const roles = content.config.role_title.split('·').map((item) => item.trim()).filter(Boolean);
+
+  return (
+    <section className="hero section-wrap" id="top">
+      <div className="hero-copy">
+        <Eyebrow>INDEPENDENT ENGINEER <span className="eyebrow-separator">/</span> PRODUCT BUILDER</Eyebrow>
+        <h1>{persona?.headline ?? 'I build software with care.'}</h1>
+        <p className="hero-lede">{persona?.subheadline ?? 'Full-stack, mobile, and cloud engineering.'}</p>
+        <p className="hero-description">
+          {persona?.bio ?? 'Building scalable applications, polished mobile experiences, and reliable cloud infrastructure.'}
+        </p>
+        <div className="hero-cta-row">
+          <a className="button button-primary" href="#work">Explore selected work <span aria-hidden="true">↓</span></a>
+          <Link className="button button-quiet" to={`/resume/${persona?.slug ?? 'engineer'}`}>Printable résumé <span aria-hidden="true">↗</span></Link>
+        </div>
+        <div className="hero-footnote"><span className="scroll-indicator" />SCROLL TO EXPLORE <span>01 — 04</span></div>
+      </div>
+      <div className="hero-aside">
+        <div className="card-stage">
+          <div className="stage-ring stage-ring-one" />
+          <div className="stage-ring stage-ring-two" />
+          <IdentityCard name={content.config.full_name} role={content.config.role_title} github={safeHttpUrl(content.config.links.github)} />
+          <span className="stage-note note-top">FIG. 01 — IDENTITY</span>
+          <span className="stage-note note-bottom">DESIGNED TO BUILD</span>
+        </div>
+        <div className="role-list">
+          {roles.map((role, index) => <span key={role}><b>0{index + 1}</b>{role}</span>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WorkSection({ projects }: { projects: Project[] }) {
+  const featured = projects.filter((project) => project.tier === 'flagship');
+  const more = projects.filter((project) => project.tier !== 'flagship');
+  const [query, setQuery] = useState('');
+  const filtered = more.filter((project) =>
+    `${project.title} ${project.tagline} ${project.tech_stack.join(' ')}`.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <section className="section-wrap work-section" id="work">
+      <div className="section-heading">
+        <div><Eyebrow>01 / SELECTED WORK</Eyebrow><h2>Ideas, made tangible.</h2></div>
+        <p>A few things I'm building and learning from.<br />More detail will follow as the work ships.</p>
+      </div>
+      <div className="project-grid">
+        {featured.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}
+      </div>
+      {more.length > 0 && (
+        <div className="lab-area">
+          <div className="lab-heading"><div><Eyebrow>02 / THE LAB</Eyebrow><h3>Experiments &amp; shipped work</h3></div>
+            <label className="search-field"><span className="sr-only">Search projects</span><span aria-hidden="true">⌕</span>
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter projects" /></label>
+          </div>
+          <div className="lab-grid">
+            {filtered.map((project, index) => <ProjectCard key={project.id} project={project} index={index + featured.length} />)}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FocusStrip({ roleTitle }: { roleTitle: string }) {
+  const focus = roleTitle.split('·').map((item) => item.trim()).filter(Boolean);
+  return <div className="proof-strip section-wrap" aria-label="Areas of focus">
+    <span className="focus-label"><i aria-hidden="true" />FOCUS AREAS</span>
+    {focus.map((item) => <span key={item}>{item.toUpperCase()}</span>)}
+  </div>;
+}
+
+function AboutSection({ content }: { content: PortfolioContent }) {
+  return <section className="about-section" id="about">
+    <div className="section-wrap about-grid">
+      <div className="about-title"><Eyebrow>03 / A LITTLE CONTEXT</Eyebrow><h2>Thoughtful systems.<br /><em>Useful outcomes.</em></h2></div>
+      <div className="about-copy">
+        <p className="about-lede">I enjoy working at the intersection of product thinking and engineering — making complex ideas feel clear, useful, and dependable.</p>
+        <p>My current focus spans full-stack development, cross-platform mobile experiences, cloud infrastructure, and practical AI. I value clean interfaces, maintainable systems, and shipping work that solves real problems.</p>
+        {content.experiences.length > 0 ? (
+          <div className="experience-list">
+            {content.experiences.map((item) => <article key={item.id}>
+              <div><Eyebrow>{item.start_date ?? 'EXPERIENCE'} — {item.is_current ? 'PRESENT' : item.end_date ?? 'NOW'}</Eyebrow><h3>{item.role}</h3><span>{item.company}{item.location ? ` · ${item.location}` : ''}</span></div>
+              <ul>{item.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>
+            </article>)}
+          </div>
+        ) : <p className="quiet-note">Experience details will be added when verified career history is available.</p>}
+      </div>
+    </div>
+  </section>;
+}
+
+function SkillsSection({ content }: { content: PortfolioContent }) {
+  const categories = [...new Set(content.skills.map((skill) => skill.category ?? 'Other'))];
+  return <section className="section-wrap skills-section" id="skills">
+    <div className="section-heading"><div><Eyebrow>04 / TOOLKIT</Eyebrow><h2>Tools I work with.</h2></div><p>A practical toolkit that keeps evolving<br />with the problems I'm solving.</p></div>
+    <div className="skill-groups">
+      {categories.map((category) => <div className="skill-group" key={category}><Eyebrow>{category}</Eyebrow>
+        <div className="skill-chips">{content.skills.filter((skill) => (skill.category ?? 'Other') === category).map((skill) =>
+          <span className="skill-chip" key={skill.id}>{skill.name}<span aria-hidden="true">↗</span></span>)}</div>
+      </div>)}
+    </div>
+  </section>;
+}
+
+function ContactSection({ content, persona, campaign }: {
+  content: PortfolioContent;
+  persona: string;
+  campaign: string | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [formState, setFormState] = useState('');
+  const [busy, setBusy] = useState(false);
+  const githubUrl = safeHttpUrl(content.config.links.github);
+  const copyGithub = async () => {
+    const url = githubUrl;
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch (error) {
+      console.error('Unable to copy the profile link:', error);
+      setFormState('Copy failed. Open the GitHub link directly instead.');
+    }
+  };
+
+  async function submitInquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) {
+      setFormState('The contact form is not connected yet. Please use the GitHub link for now.');
+      return;
+    }
+    setBusy(true);
+    setFormState('');
+    try {
+      const response = await fetch(`${url}/functions/v1/submit-inquiry`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: key },
+        body: JSON.stringify({
+          name: values.get('name'),
+          email: values.get('email'),
+          message: values.get('message'),
+          website: values.get('website'),
+          persona,
+          campaign,
+        }),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string };
+      if (!response.ok || !result.ok) {
+        setFormState(result.error === 'rate_limited'
+          ? 'Too many messages were sent. Please try again later.'
+          : 'Your message could not be sent. Please try again or reach out through GitHub.');
+        return;
+      }
+      form.reset();
+      setFormState('Thanks — your message has been received.');
+    } catch (error) {
+      console.error('Contact form request failed:', error);
+      setFormState('The message could not be sent. Please try again or reach out through GitHub.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <section className="contact-section" id="contact"><div className="section-wrap contact-inner">
+    <Eyebrow>05 / NEXT STEP</Eyebrow><h2>Have something<br /><em>good to build?</em></h2>
+    <p>I'm always interested in thoughtful products, meaningful engineering challenges, and good people to work with.</p>
+    <div className="contact-actions">
+      {githubUrl && <a className="button button-primary" href={githubUrl} target="_blank" rel="noreferrer">Find me on GitHub <span aria-hidden="true">↗</span></a>}
+      {githubUrl && <button className="button button-quiet" onClick={() => void copyGithub()}>{copied ? 'Copied profile link' : 'Copy profile link'}</button>}
+    </div>
+    <form className="contact-form" onSubmit={(event) => void submitInquiry(event)}>
+      <div className="contact-form-row">
+        <label>Your name<input name="name" autoComplete="name" minLength={2} maxLength={100} required /></label>
+        <label>Email address<input name="email" type="email" autoComplete="email" maxLength={200} required /></label>
+      </div>
+      <label>What would you like to build?<textarea name="message" minLength={10} maxLength={4000} rows={4} required /></label>
+      <label className="honeypot" aria-hidden="true">Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label>
+      <div className="contact-submit-row">
+        <button className="button button-primary" disabled={busy}>{busy ? 'Sending…' : 'Send a note'} <span aria-hidden="true">↗</span></button>
+        {formState && <span className="contact-form-status" role="status">{formState}</span>}
+      </div>
+    </form>
+    <span className="contact-note">Your message is used only to respond to your inquiry.</span>
+  </div></section>;
+}
+
+function CommandPalette({ open, onClose, projects }: {
+  open: boolean;
+  onClose: () => void;
+  projects: Project[];
+}) {
+  const [query, setQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const commands = [
+    { label: 'Selected work', href: '#work', keywords: 'projects portfolio' },
+    { label: 'About Manish', href: '#about', keywords: 'experience bio' },
+    { label: 'Toolkit', href: '#skills', keywords: 'skills stack' },
+    { label: 'Contact', href: '#contact', keywords: 'email message' },
+    ...projects.map((project) => ({
+      label: project.title,
+      href: `/work/${project.slug}`,
+      keywords: `${project.tagline} ${project.tech_stack.join(' ')}`,
+    })),
+  ];
+  const filtered = commands.filter((command) =>
+    `${command.label} ${command.keywords}`.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    inputRef.current?.focus();
+    return () => previousFocus.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return <div className="palette-backdrop" onMouseDown={(event) => {
+    if (event.target === event.currentTarget) onClose();
+  }}>
+    <section
+      ref={dialogRef}
+      className="command-palette"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick navigation"
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab' || !dialogRef.current) return;
+        const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>('input, a[href], button:not([disabled])')];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+    >
+      <label className="palette-input"><span aria-hidden="true">⌕</span><input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Where would you like to go?" /></label>
+      <div className="palette-results">
+        {filtered.map((command) => command.href.startsWith('/work/')
+          ? <Link key={command.href} to={command.href} onClick={onClose}>{command.label}<span>↗</span></Link>
+          : <a key={command.href} href={command.href} onClick={onClose}>{command.label}<span>↗</span></a>)}
+        {filtered.length === 0 && <p>No matching destinations.</p>}
+      </div>
+      <div className="palette-hint"><span>↑↓ TO NAVIGATE</span><span>ESC TO CLOSE</span></div>
+    </section>
+  </div>;
+}
+
+export function HomePage() {
+  const { slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const { content, refreshed } = useContent();
+  const [dark, toggleTheme] = useTheme();
+  const [tldr, setTldr] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const trackedView = useRef(false);
+  const persona = useMemo(
+    () => resolvePersona(slug, content.personas, content.config.active_persona_id),
+    [slug, content.personas, content.config.active_persona_id],
+  );
+  const projects = useMemo(() => {
+    const visible = content.projects.filter((project) => project.is_visible);
+    return persona?.pinned_project_slugs.length
+      ? orderByPinned(visible, persona.pinned_project_slugs)
+      : visible;
+  }, [content.projects, persona]);
+  const orderedSections = useMemo(() => {
+    const aliases: Record<string, string> = {
+      proof: 'proof',
+      flagship: 'work',
+      ventures: 'work',
+      lab: 'work',
+      work: 'work',
+      experience: 'about',
+      about: 'about',
+      skills: 'skills',
+    };
+    const requested = persona?.section_order.length
+      ? persona.section_order
+      : ['proof', 'work', 'about', 'skills'];
+    const elements: Record<string, ReactNode> = {
+      proof: <FocusStrip roleTitle={content.config.role_title} />,
+      work: <WorkSection projects={projects} />,
+      about: <AboutSection content={content} />,
+      skills: <SkillsSection content={content} />,
+    };
+    const seen = new Set<string>();
+    return requested.flatMap((section) => {
+      const key = aliases[section];
+      if (!key || seen.has(key)) return [];
+      seen.add(key);
+      return [<div key={key}>{elements[key]}</div>];
+    });
+  }, [persona, content, projects]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  useEffect(() => {
+    if (!refreshed || trackedView.current) return;
+    trackedView.current = true;
+    void track('view', { persona: slug ?? persona?.slug, campaign: searchParams.get('c') ?? undefined });
+  }, [refreshed, slug, persona?.slug, searchParams]);
+
+  useEffect(() => {
+    document.title = `${content.config.full_name} — ${persona?.label ?? 'Portfolio'}`;
+    return () => { document.title = 'Manish — Software Engineer & Builder'; };
+  }, [content.config.full_name, persona?.label]);
+
+  return <div className={`site-shell ${tldr ? 'tldr-mode' : ''}`}>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <TopNav dark={dark} onThemeToggle={toggleTheme} />
+    <main id="main">
+      <Hero content={content} persona={persona} />
+      {orderedSections}
+      <ContactSection content={content} persona={persona?.slug ?? 'engineer'} campaign={searchParams.get('c')} />
+    </main>
+    <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link>
+      <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button>
+      <span>{refreshed ? 'CONTENT UP TO DATE' : 'LOADING LIVE CONTENT'} <i className={`sync-dot ${refreshed ? 'synced' : ''}`} /></span></footer>
+    <nav className="mobile-dock" aria-label="Quick links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Toolkit</a><a href="#contact">Contact</a></nav>
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} projects={projects} />
+  </div>;
+}

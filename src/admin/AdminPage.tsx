@@ -1,0 +1,193 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
+
+type AdminProject = {
+  id: string;
+  title: string;
+  slug: string;
+  tagline: string | null;
+  kind: 'project' | 'venture';
+  tier: 'flagship' | 'shipped' | 'lab';
+  status: 'live' | 'in_development' | 'archived' | 'handed_over';
+  is_visible: boolean;
+  sort_order: number;
+};
+type ProjectDraft = Pick<AdminProject, 'title' | 'slug' | 'tagline' | 'kind' | 'tier' | 'status'>;
+type ProjectKind = ProjectDraft['kind'];
+type ProjectTier = ProjectDraft['tier'];
+type ProjectStatus = ProjectDraft['status'];
+
+function isProjectKind(value: string): value is ProjectKind {
+  return value === 'project' || value === 'venture';
+}
+
+function isProjectTier(value: string): value is ProjectTier {
+  return value === 'flagship' || value === 'shipped' || value === 'lab';
+}
+
+function isProjectStatus(value: string): value is ProjectStatus {
+  return value === 'live' || value === 'in_development' || value === 'archived' || value === 'handed_over';
+}
+
+const emptyDraft: ProjectDraft = {
+  title: '',
+  slug: '',
+  tagline: '',
+  kind: 'project',
+  tier: 'shipped',
+  status: 'in_development',
+};
+
+export function Component() {
+  const [user, setUser] = useState<User | null>(null);
+  const [projects, setProjects] = useState<AdminProject[]>([]);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ProjectDraft>(emptyDraft);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) setError(sessionError.message);
+      if (active) setUser(data.session?.user ?? null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !user) return;
+    supabase.from('projects').select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order').order('sort_order')
+      .then(({ data, error: queryError }) => {
+        if (queryError) setError(queryError.message);
+        else setProjects((data ?? []) as AdminProject[]);
+      });
+  }, [user]);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true);
+    setError('');
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (signInError) setError(signInError.message);
+    else setUser(data.user);
+  }
+
+  async function toggleVisibility(project: AdminProject) {
+    if (!supabase) return;
+    const { error: updateError } = await supabase.from('projects').update({ is_visible: !project.is_visible }).eq('id', project.id);
+    if (updateError) setError(updateError.message);
+    else setProjects((items) => items.map((item) => item.id === project.id ? { ...item, is_visible: !item.is_visible } : item));
+  }
+
+  async function saveProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) {
+      setError('Slug must contain lowercase letters, numbers, and single hyphens.');
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    const result = editingId
+      ? await supabase.from('projects').update(draft).eq('id', editingId)
+      : await supabase.from('projects').insert({
+          ...draft,
+          is_visible: false,
+          sort_order: projects.length,
+        });
+    setBusy(false);
+    if (result.error) {
+      setError(result.error.message);
+      return;
+    }
+
+    const { data, error: refreshError } = await supabase
+      .from('projects')
+      .select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order')
+      .order('sort_order');
+    if (refreshError) {
+      setError(refreshError.message);
+      return;
+    }
+    setProjects((data ?? []) as AdminProject[]);
+    setEditingId(null);
+    setDraft(emptyDraft);
+  }
+
+  function editProject(project: AdminProject) {
+    setEditingId(project.id);
+    setDraft({
+      title: project.title,
+      slug: project.slug,
+      tagline: project.tagline ?? '',
+      kind: project.kind,
+      tier: project.tier,
+      status: project.status,
+    });
+  }
+
+  async function deleteProject(project: AdminProject) {
+    if (!supabase || !window.confirm(`Permanently delete "${project.title}"?`)) return;
+    const { error: deleteError } = await supabase.from('projects').delete().eq('id', project.id);
+    if (deleteError) setError(deleteError.message);
+    else setProjects((items) => items.filter((item) => item.id !== project.id));
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) setError(signOutError.message);
+    else setUser(null);
+  }
+
+  return <main className="admin-page">
+    <header className="case-nav"><Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link><Link className="text-link" to="/">View public site ↗</Link></header>
+    <section className="admin-panel">
+      <p className="eyebrow">PRIVATE / COMMAND CENTER</p>
+      <h1>{user ? 'Content, at a glance.' : 'Welcome back.'}</h1>
+      {!supabase ? <div className="setup-notice" role="status"><strong>Supabase isn't configured yet.</strong><p>Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to your local `.env` file after creating the project and applying the migration.</p></div> :
+        !user ? <form className="admin-form" onSubmit={signIn}>
+          <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+          <button className="button button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
+        </form> : <div className="admin-content">
+          <div className="admin-toolbar"><p>Signed in as {user.email}</p><button className="button button-quiet" onClick={signOut}>Sign out</button></div>
+          <div className="admin-section-heading"><h2>Projects</h2><button className="button button-quiet" onClick={() => {
+            setEditingId(null);
+            setDraft(emptyDraft);
+          }}>Add a project</button></div>
+          <form className="admin-project-form" onSubmit={(event) => void saveProject(event)}>
+            <p className="eyebrow">{editingId ? 'EDIT PROJECT' : 'NEW DRAFT'}</p>
+            <label>Title<input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} required maxLength={120} /></label>
+            <label>Slug<input value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value })} required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+            <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={2} /></label>
+            <div className="admin-form-row">
+              <label>Kind<select value={draft.kind} onChange={(event) => { if (isProjectKind(event.target.value)) setDraft({ ...draft, kind: event.target.value }); }}><option value="project">Project</option><option value="venture">Venture</option></select></label>
+              <label>Tier<select value={draft.tier} onChange={(event) => { if (isProjectTier(event.target.value)) setDraft({ ...draft, tier: event.target.value }); }}><option value="flagship">Flagship</option><option value="shipped">Shipped</option><option value="lab">Lab</option></select></label>
+              <label>Status<select value={draft.status} onChange={(event) => { if (isProjectStatus(event.target.value)) setDraft({ ...draft, status: event.target.value }); }}><option value="in_development">In development</option><option value="live">Live</option><option value="handed_over">Handed over</option><option value="archived">Archived</option></select></label>
+            </div>
+            <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create hidden draft'}</button>
+              {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); }}>Cancel</button>}</div>
+          </form>
+          {projects.length === 0 ? <p>No projects found, or database access was denied by RLS.</p> :
+            <ul className="admin-project-list">{projects.map((project) => <li key={project.id}><div><strong>{project.title}</strong><span>{project.slug} · {project.tier} · {project.status}</span></div>
+              <div className="admin-project-actions"><button className="visibility-control" onClick={() => editProject(project)}>Edit</button><button className="visibility-control" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button><button className="visibility-control danger-control" onClick={() => void deleteProject(project)}>Delete</button></div></li>)}</ul>}
+        </div>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
+    </section>
+  </main>;
+}
