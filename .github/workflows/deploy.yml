@@ -18,8 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/manish5476/' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://manish5476.github.io/manish5476' }}
     steps:
@@ -31,7 +31,7 @@ jobs:
       - name: Check deployment variables
         run: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Set repository Variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY before deploying."
+            echo "::error::Set repository Secrets SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY before deploying."
             exit 1
           fi
       - run: npm ci
