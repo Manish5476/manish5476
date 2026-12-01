@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import { formatMarkdownSelection, type MarkdownFormat } from './markdown';
@@ -28,7 +28,9 @@ export function MarkdownEditor({ label, value, onChange, description, placeholde
   const [mode, setMode] = useState<'write' | 'split' | 'preview'>(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 620px)').matches ? 'write' : 'split',
   );
+  const [spellcheck, setSpellcheck] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
   function applyFormat(format: MarkdownFormat) {
     const input = textarea.current;
@@ -39,6 +41,15 @@ export function MarkdownEditor({ label, value, onChange, description, placeholde
       input.focus();
       input.setSelectionRange(edit.selectionStart, edit.selectionEnd);
     });
+  }
+
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    const shortcuts: Record<string, MarkdownFormat> = { b: 'bold', i: 'italic', k: 'link' };
+    const format = shortcuts[event.key.toLowerCase()];
+    if (!format) return;
+    event.preventDefault();
+    applyFormat(format);
   }
 
   return <section className="markdown-editor" aria-label={`${label} editor`}>
@@ -67,6 +78,13 @@ export function MarkdownEditor({ label, value, onChange, description, placeholde
       {outline && <button type="button" className="markdown-outline-button" onClick={() => {
         if (!value.trim() || window.confirm('Replace the current notes with the project outline?')) onChange(outline);
       }}>Insert outline</button>}
+      <button
+        type="button"
+        className="markdown-spellcheck-button"
+        aria-pressed={spellcheck}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setSpellcheck((enabled) => !enabled)}
+      >Spell check {spellcheck ? 'on' : 'off'}</button>
     </div>
     <div className={`markdown-editor-panels is-${mode}`}>
       <div className="markdown-write-panel">
@@ -77,15 +95,19 @@ export function MarkdownEditor({ label, value, onChange, description, placeholde
           rows={rows}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleEditorKeyDown}
           placeholder={placeholder}
-          spellCheck
+          spellCheck={spellcheck}
         />
-        <span className="markdown-word-count">{value.trim() ? value.trim().split(/\s+/).length : 0} words · Markdown supported</span>
+        <div className="markdown-editor-footer">
+          <span className="markdown-word-count">{wordCount} words · {value.length} characters · {wordCount ? `${Math.max(1, Math.ceil(wordCount / 200))} min read` : 'Markdown supported'}</span>
+          <span className="markdown-editor-shortcuts">Ctrl/⌘ + B, I, K to format</span>
+        </div>
       </div>
       <div className="markdown-preview-panel" role="region" aria-label={`${label} rendered preview`}>
         {value.trim()
           ? <div className="markdown-body"><ReactMarkdown rehypePlugins={[rehypeSanitize]}>{value}</ReactMarkdown></div>
-          : <p className="markdown-preview-empty">Start writing to preview your case study.</p>}
+          : <p className="markdown-preview-empty">Start writing to see your {label.toLowerCase()} preview.</p>}
       </div>
     </div>
   </section>;

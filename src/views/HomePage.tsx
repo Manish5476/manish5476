@@ -9,6 +9,7 @@ import { applyTheme } from '../lib/theme';
 import { seedContent } from '../data/seed';
 import type { BlogPost, PortfolioContent, Project } from '../types';
 import { BlogPostCard } from './BlogPostCard';
+import { ProjectCard } from './ProjectCard';
 
 function useContent() {
   const [content, setContent] = useState<PortfolioContent>(seedContent);
@@ -78,60 +79,6 @@ function getPublicLinks(links: PortfolioContent['config']['links']) {
   });
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const status = project.status.replaceAll('_', ' ');
-  const isVenture = project.kind === 'venture';
-
-  return (
-    <article className={`project-card project-card-${index % 2 === 0 ? 'mint' : 'violet'}`}>
-      <div className="project-card-topline">
-        <span className="project-index">0{index + 1} / {isVenture ? 'VENTURE' : 'PROJECT'}</span>
-        <span className="status"><i aria-hidden="true" />{status}</span>
-      </div>
-      <div className="project-art" aria-hidden="true">
-        {safeHttpUrl(project.cover_url) ? <img className="project-art-image" src={safeHttpUrl(project.cover_url)} alt="" /> : isVenture ? (
-          <div className="venture-mark"><span>APEX</span><span>∞</span></div>
-        ) : (
-          <div className="trip-mark">
-            <span className="trip-orbit orbit-one" />
-            <span className="trip-orbit orbit-two" />
-            <span className="trip-center">TS</span>
-          </div>
-        )}
-        <span className="art-caption">{project.category ?? 'INDEPENDENT BUILD'}</span>
-      </div>
-      <div className="project-card-copy">
-        <div>
-          <Eyebrow>{project.tier}</Eyebrow>
-          <h3>{project.title}</h3>
-          <p>{project.tagline}</p>
-        </div>
-        <div className="project-detail-row">
-          {project.metrics.length ? (
-            project.metrics.slice(0, 2).map((metric) => (
-              <div className="project-metric" key={metric.label}>
-                <span>{metric.label}</span><strong>{metric.value}</strong>
-              </div>
-            ))
-          ) : (
-            <div className="project-metric proof-pending">
-              <span>CASE STUDY</span><strong>Details in progress</strong>
-            </div>
-          )}
-          <Link
-            className="text-link"
-            to={`/work/${project.slug}`}
-            onClick={() => void track('project_open', { project: project.slug })}
-            aria-label={`Read about ${project.title}`}
-          >
-            Explore <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function TopNav({ dark, name, availability, hasWriting, onThemeToggle }: {
   dark: boolean;
   name: string;
@@ -196,7 +143,9 @@ function IdentityCard({ name, role, availability, links, avatarUrl }: {
             <span className="identity-chip">DIGITAL BUILDER / 001</span>
             <span className="identity-live"><i aria-hidden="true" />{availability || 'OPEN TO WORK'}</span>
           </div>
-          <div className="identity-monogram" aria-hidden="true">{initial}<span>.</span></div>
+          {avatarUrl
+            ? <img className="identity-front-photo" src={avatarUrl} alt="" />
+            : <div className="identity-monogram" aria-hidden="true">{initial}<span>.</span></div>}
           <div className="identity-bottom">
             <div><span className="identity-label">NAME / ROLE</span><strong>{name}</strong><span>{role.split('·')[0].trim()}</span></div>
             <span className="identity-mark">MM<br />26</span>
@@ -282,10 +231,11 @@ function Hero({ content, persona }: { content: PortfolioContent; persona: Return
 function WorkSection({ projects }: { projects: Project[] }) {
   const featured = projects.filter((project) => project.tier === 'flagship');
   const more = projects.filter((project) => project.tier !== 'flagship');
-  const [query, setQuery] = useState('');
-  const filtered = more.filter((project) =>
-    `${project.title} ${project.tagline} ${project.tech_stack.join(' ')}`.toLowerCase().includes(query.toLowerCase()),
-  );
+  const previewLimit = 4;
+  const featuredPreview = featured.slice(0, previewLimit);
+  const morePreview = more.slice(0, previewLimit - featuredPreview.length);
+  const visibleCount = featuredPreview.length + morePreview.length;
+  const hasMoreProjects = projects.length > visibleCount;
 
   return (
     <section className="section-wrap work-section" id="work">
@@ -294,19 +244,20 @@ function WorkSection({ projects }: { projects: Project[] }) {
         <p>A few things I'm building and learning from.<br />More detail will follow as the work ships.</p>
       </div>
       <div className="project-grid">
-        {featured.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}
+        {featuredPreview.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}
       </div>
-      {more.length > 0 && (
+      {morePreview.length > 0 && (
         <div className="lab-area">
-          <div className="lab-heading"><div><Eyebrow>02 / THE LAB</Eyebrow><h3>Experiments &amp; shipped work</h3></div>
-            <label className="search-field"><span className="sr-only">Search projects</span><span aria-hidden="true">⌕</span>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter projects" /></label>
-          </div>
+          <div className="lab-heading"><div><Eyebrow>02 / THE LAB</Eyebrow><h3>Experiments &amp; shipped work</h3></div></div>
           <div className="lab-grid">
-            {filtered.map((project, index) => <ProjectCard key={project.id} project={project} index={index + featured.length} />)}
+            {morePreview.map((project, index) => <ProjectCard key={project.id} project={project} index={index + featuredPreview.length} />)}
           </div>
         </div>
       )}
+      {hasMoreProjects && <div className="work-view-all">
+        <p>Showing {visibleCount} of {projects.length} projects</p>
+        <Link className="button button-quiet" to="/work">View all projects <span aria-hidden="true">↗</span></Link>
+      </div>}
     </section>
   );
 }
