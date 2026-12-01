@@ -24,13 +24,21 @@ npm run build
 1. Create a Supabase project and a single administrator Auth user.
 2. Replace `PASTE-YOUR-ADMIN-UUID-HERE` in `supabase/migrations/001_portfolio_schema.sql` with the administrator's Auth UID, then apply the migration once in the SQL Editor.
 3. Disable public sign-ups and enable MFA. The browser only uses the publishable key; RLS policies are the write boundary.
-4. Configure Edge Function secrets: `SITE_ORIGIN=https://manish5476.github.io`, `ADMIN_UID`, and `IP_SALT`; optionally `RESEND_API_KEY`, `MAIL_FROM`, and `MAIL_TO`. Configure `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN` for publish dispatch.
-5. Deploy `submit-inquiry`, `track`, and `trigger-publish` with the Supabase CLI. Test anonymous RLS behavior before entering real content.
+4. Configure Edge Function secrets: `SITE_ORIGIN=https://manish5476.github.io`, `ADMIN_UID`, and `IP_SALT`; optionally `RESEND_API_KEY`, `MAIL_FROM`, and `MAIL_TO`. Configure `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN` for publish dispatch. For private repository import, configure a separate `GH_REPOSITORIES_TOKEN` fine-grained GitHub token with **Metadata: read-only** access to only the repositories you want to import.
+5. Deploy `submit-inquiry`, `track`, `trigger-publish`, and `github-repositories` with the Supabase CLI. Test anonymous RLS behavior before entering real content.
+
+The GitHub repository picker calls the `github-repositories` Edge Function. Create a fine-grained PAT under GitHub **Settings → Developer settings → Personal access tokens**, grant only **Metadata: read-only**, and select only the repositories the picker should see. Store it as the Supabase Edge Function secret `GH_REPOSITORIES_TOKEN`; never add it to `.env`, GitHub Pages variables, or browser code. The function verifies the Supabase admin UID and returns repository metadata only. Deploy it after setting the secret.
 
 The SQL migration contains a placeholder admin UID intentionally; it is not safe to apply until replaced. Media and résumé buckets are public by URL.
+
+## Admin capabilities
+
+The authenticated admin is at `/#/admin`. Theme editing validates light/dark text contrast before saving. Persona controls can pin existing projects and skills, order public sections, and hide or rewrite experience bullets while keeping company, title, dates, and skills fixed. The JD matcher compares pasted text locally against published portfolio data and can create an unpublished persona draft; it does not send the job description to an AI service or suggest adding missing skills as facts.
+
+The Revisions section restores prior updates/deletions for themes, personas, projects, experience, skills, and testimonials. The Media & backups section lists files in the signed-in admin's storage folders, identifies files not referenced by portfolio records, and offers deletion only after confirmation. JSON import is a non-destructive merge by row ID; it does not delete records absent from the file. Backups exclude inquiries, traffic analytics, and the actual bytes of uploaded files.
 
 ## GitHub Pages deployment
 
 The selected target is the current public repository, `Manish5476/manish5476`. Its default project Pages origin is `https://manish5476.github.io/manish5476/`; the workflow uses `/manish5476/` as Vite's base path. Override `SITE_URL` or `VITE_BASE_PATH` with repository Variables if a custom domain or different Pages path is configured.
 
-Before deploying, set repository Variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, enable GitHub Pages with **GitHub Actions** as the source, then push to `main` or run the Deploy portfolio workflow. The workflow fails explicitly if the Supabase variables are missing; it does not publish the starter content by mistake. For admin-triggered publishes, set Supabase Edge Function secrets `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN`.
+Before deploying, set repository Secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, enable GitHub Pages with **GitHub Actions** as the source, then push to `main` or run the Deploy portfolio workflow. The workflow fails explicitly if the Supabase secrets are missing; it does not publish the starter content by mistake. For admin-triggered publishes, set Supabase Edge Function secrets `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN`.

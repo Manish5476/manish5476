@@ -1,7 +1,20 @@
 import type { PortfolioContent } from '../types';
+import type { ThemeTokens } from '../lib/theme';
+
+const seedThemeTokens: ThemeTokens = {
+  light: {
+    bg: '#f4f3ee', ink: '#181a20', ink2: '#535862', ink3: '#7d828b',
+    accent: '#128d7e', accentInk: '#181a20', surface: '#ffffff', surfaceSolid: '#ffffff',
+  },
+  dark: {
+    bg: '#111315', ink: '#f2f1ec', ink2: '#b4b8c0', ink3: '#858b96',
+    accent: '#50c8b7', accentInk: '#f2f1ec', surface: '#191c21', surfaceSolid: '#191c21',
+  },
+};
 
 export const seedContent: PortfolioContent = {
   config: {
+    active_theme_id: 'seed-studio-light',
     active_persona_id: 'seed-engineer',
     full_name: 'Manish',
     role_title: 'Full-Stack & Mobile Developer · Cloud Architecture · AI',
@@ -15,6 +28,7 @@ export const seedContent: PortfolioContent = {
   personas: [
     {
       id: 'seed-engineer',
+      theme_id: 'seed-studio-light',
       slug: 'engineer',
       label: 'Engineer',
       headline: 'I build software with care.',
@@ -26,6 +40,10 @@ export const seedContent: PortfolioContent = {
       is_unlisted: false,
       expires_at: null,
     },
+  ],
+  themes: [
+    { id: 'seed-studio-light', name: 'Studio Light', slug: 'studio-light', layout: 'spatial', tokens: seedThemeTokens },
+    { id: 'seed-studio-dark', name: 'Studio Dark', slug: 'studio-dark', layout: 'spatial', tokens: seedThemeTokens },
   ],
   projects: [
     {
@@ -80,4 +98,7 @@ export const seedContent: PortfolioContent = {
     { id: 'linux', name: 'Linux', category: 'Cloud & tools', sort_order: 6 },
     { id: 'git', name: 'Git', category: 'Cloud & tools', sort_order: 7 },
   ],
+  education: [],
+  certifications: [],
+  testimonials: [],
 };

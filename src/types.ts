@@ -1,12 +1,15 @@
 export type Persona = {
   id?: string;
+  theme_id?: string | null;
   slug: string;
   label: string;
   headline: string;
   subheadline: string;
   bio: string;
   pinned_project_slugs: string[];
+  pinned_skill_ids?: string[];
   section_order: string[];
+  experience_overrides?: Record<string, { hidden?: boolean; bullets?: string[] }>;
   is_published: boolean;
   is_unlisted?: boolean;
   expires_at?: string | null;
@@ -23,10 +26,15 @@ export type Project = {
   role: string | null;
   category: string | null;
   year: number | null;
+  team_size?: number | null;
+  users_count?: number | null;
   tech_stack: string[];
   metrics: { label: string; value: string }[];
   cover_url: string | null;
+  gallery_urls?: string[];
   case_study_md: string | null;
+  architecture_md?: string | null;
+  retrospective_md?: string | null;
   live_url: string | null;
   repo_url: string | null;
   is_visible: boolean;
@@ -47,7 +55,42 @@ export type Experience = {
   sort_order: number;
 };
 
+export type Education = {
+  id: string;
+  institution: string;
+  degree: string | null;
+  field: string | null;
+  start_year: number | null;
+  end_year: number | null;
+  notes: string | null;
+  is_visible: boolean;
+  sort_order: number;
+};
+
+export type Certification = {
+  id: string;
+  name: string;
+  issuer: string | null;
+  issued_on: string | null;
+  credential_url: string | null;
+  is_visible: boolean;
+  sort_order: number;
+};
+
+export type Testimonial = {
+  id: string;
+  author: string;
+  role: string | null;
+  company: string | null;
+  quote: string;
+  avatar_url: string | null;
+  source_url: string | null;
+  is_visible: boolean;
+  sort_order: number;
+};
+
 export type SiteConfig = {
+  active_theme_id?: string | null;
   active_persona_id?: string | null;
   full_name: string;
   role_title: string;
@@ -55,12 +98,21 @@ export type SiteConfig = {
   email: string | null;
   availability: string;
   links: { github?: string; linkedin?: string; x?: string };
+  avatar_url?: string | null;
+  calendar_url?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  og_image_url?: string | null;
 };
 
 export type PortfolioContent = {
   config: SiteConfig;
+  themes: import('./lib/theme').Theme[];
   personas: Persona[];
   projects: Project[];
   experiences: Experience[];
   skills: { id: string; name: string; category: string | null; sort_order: number }[];
+  education: Education[];
+  certifications: Certification[];
+  testimonials: Testimonial[];
 };

@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.trigger-publish]
 verify_jwt = false
+
+[functions.github-repositories]
+verify_jwt = false

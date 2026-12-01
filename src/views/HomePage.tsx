@@ -5,6 +5,7 @@ import { loadContent } from '../lib/content';
 import { track } from '../lib/track';
 import { safeHttpUrl } from '../lib/utils';
 import { orderByPinned, resolvePersona } from '../lib/persona';
+import { applyTheme } from '../lib/theme';
 import { seedContent } from '../data/seed';
 import type { PortfolioContent, Project } from '../types';
 
@@ -32,7 +33,7 @@ function useContent() {
   return { content, refreshed };
 }
 
-function useTheme() {
+function useTheme(tokens: PortfolioContent['themes'][number]['tokens'] | undefined) {
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem('portfolio-theme') === 'dark';
@@ -42,13 +43,13 @@ function useTheme() {
   });
 
   useEffect(() => {
-    document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+    applyTheme(tokens, dark);
     try {
       localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light');
     } catch {
       // Theme preference remains usable when storage is unavailable.
     }
-  }, [dark]);
+  }, [dark, tokens]);
 
   return [dark, () => setDark((value) => !value)] as const;
 }
@@ -68,7 +69,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
         <span className="status"><i aria-hidden="true" />{status}</span>
       </div>
       <div className="project-art" aria-hidden="true">
-        {isVenture ? (
+        {safeHttpUrl(project.cover_url) ? <img className="project-art-image" src={safeHttpUrl(project.cover_url)} alt="" /> : isVenture ? (
           <div className="venture-mark"><span>APEX</span><span>∞</span></div>
         ) : (
           <div className="trip-mark">
@@ -131,7 +132,7 @@ function TopNav({ dark, onThemeToggle }: { dark: boolean; onThemeToggle: () => v
   );
 }
 
-function IdentityCard({ name, role, github }: { name: string; role: string; github?: string }) {
+function IdentityCard({ name, role, github, avatarUrl }: { name: string; role: string; github?: string; avatarUrl?: string | null }) {
   const [flipped, setFlipped] = useState(false);
 
   return (
@@ -144,7 +145,9 @@ function IdentityCard({ name, role, github }: { name: string; role: string; gith
               <span className="identity-chip">DIGITAL BUILDER / 001</span>
               <span className="identity-live"><i aria-hidden="true" />IN THE WORK</span>
             </div>
-            <div className="identity-monogram" aria-hidden="true">M<span>.</span></div>
+            {avatarUrl
+              ? <img className="identity-avatar" src={avatarUrl} alt={`${name} profile`} />
+              : <div className="identity-monogram" aria-hidden="true">M<span>.</span></div>}
             <div className="identity-bottom">
               <div><span className="identity-label">NAME / ROLE</span><strong>{name}</strong><span>{role.split('·')[0].trim()}</span></div>
               <span className="identity-mark">MM<br />26</span>
@@ -191,7 +194,7 @@ function Hero({ content, persona }: { content: PortfolioContent; persona: Return
         <div className="card-stage">
           <div className="stage-ring stage-ring-one" />
           <div className="stage-ring stage-ring-two" />
-          <IdentityCard name={content.config.full_name} role={content.config.role_title} github={safeHttpUrl(content.config.links.github)} />
+          <IdentityCard name={content.config.full_name} role={content.config.role_title} github={safeHttpUrl(content.config.links.github)} avatarUrl={safeHttpUrl(content.config.avatar_url)} />
           <span className="stage-note note-top">FIG. 01 — IDENTITY</span>
           <span className="stage-note note-bottom">DESIGNED TO BUILD</span>
         </div>
@@ -243,16 +246,21 @@ function FocusStrip({ roleTitle }: { roleTitle: string }) {
   </div>;
 }
 
-function AboutSection({ content }: { content: PortfolioContent }) {
+function AboutSection({ content, persona }: { content: PortfolioContent; persona: PortfolioContent['personas'][number] | undefined }) {
+  const experiences = content.experiences.flatMap((item) => {
+    const override = persona?.experience_overrides?.[item.id];
+    if (override?.hidden) return [];
+    return [{ ...item, bullets: override?.bullets ?? item.bullets }];
+  });
   return <section className="about-section" id="about">
     <div className="section-wrap about-grid">
       <div className="about-title"><Eyebrow>03 / A LITTLE CONTEXT</Eyebrow><h2>Thoughtful systems.<br /><em>Useful outcomes.</em></h2></div>
       <div className="about-copy">
         <p className="about-lede">I enjoy working at the intersection of product thinking and engineering — making complex ideas feel clear, useful, and dependable.</p>
         <p>My current focus spans full-stack development, cross-platform mobile experiences, cloud infrastructure, and practical AI. I value clean interfaces, maintainable systems, and shipping work that solves real problems.</p>
-        {content.experiences.length > 0 ? (
+        {experiences.length > 0 ? (
           <div className="experience-list">
-            {content.experiences.map((item) => <article key={item.id}>
+            {experiences.map((item) => <article key={item.id}>
               <div><Eyebrow>{item.start_date ?? 'EXPERIENCE'} — {item.is_current ? 'PRESENT' : item.end_date ?? 'NOW'}</Eyebrow><h3>{item.role}</h3><span>{item.company}{item.location ? ` · ${item.location}` : ''}</span></div>
               <ul>{item.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>
             </article>)}
@@ -263,16 +271,51 @@ function AboutSection({ content }: { content: PortfolioContent }) {
   </section>;
 }
 
-function SkillsSection({ content }: { content: PortfolioContent }) {
-  const categories = [...new Set(content.skills.map((skill) => skill.category ?? 'Other'))];
+function SkillsSection({ content, pinnedSkillIds }: { content: PortfolioContent; pinnedSkillIds: string[] }) {
+  const skills = [...content.skills].sort((left, right) => {
+    const leftRank = pinnedSkillIds.indexOf(left.id);
+    const rightRank = pinnedSkillIds.indexOf(right.id);
+    return (leftRank < 0 ? Number.MAX_SAFE_INTEGER : leftRank) - (rightRank < 0 ? Number.MAX_SAFE_INTEGER : rightRank);
+  });
+  const categories = [...new Set(skills.map((skill) => skill.category ?? 'Other'))];
   return <section className="section-wrap skills-section" id="skills">
     <div className="section-heading"><div><Eyebrow>04 / TOOLKIT</Eyebrow><h2>Tools I work with.</h2></div><p>A practical toolkit that keeps evolving<br />with the problems I'm solving.</p></div>
     <div className="skill-groups">
       {categories.map((category) => <div className="skill-group" key={category}><Eyebrow>{category}</Eyebrow>
-        <div className="skill-chips">{content.skills.filter((skill) => (skill.category ?? 'Other') === category).map((skill) =>
+        <div className="skill-chips">{skills.filter((skill) => (skill.category ?? 'Other') === category).map((skill) =>
           <span className="skill-chip" key={skill.id}>{skill.name}<span aria-hidden="true">↗</span></span>)}</div>
       </div>)}
     </div>
+  </section>;
+}
+
+function CredentialsSection({ content }: { content: PortfolioContent }) {
+  if (!content.education.length && !content.certifications.length) return null;
+  return <section className="section-wrap credentials-section" id="credentials">
+    <div className="section-heading"><div><Eyebrow>05 / CREDENTIALS</Eyebrow><h2>Learning &amp; credentials.</h2></div></div>
+    <div className="credentials-grid">
+      {content.education.map((item) => <article className="credential-card" key={item.id}>
+        <Eyebrow>{[item.start_year, item.end_year].filter(Boolean).join(' — ') || 'EDUCATION'}</Eyebrow>
+        <h3>{item.institution}</h3>
+        <p>{[item.degree, item.field].filter(Boolean).join(' · ')}</p>
+        {item.notes && <p>{item.notes}</p>}
+      </article>)}
+      {content.certifications.map((item) => <article className="credential-card" key={item.id}>
+        <Eyebrow>{item.issued_on ?? 'CERTIFICATION'}</Eyebrow><h3>{item.name}</h3><p>{item.issuer}</p>
+        {safeHttpUrl(item.credential_url) && <a className="text-link" href={safeHttpUrl(item.credential_url)} target="_blank" rel="noreferrer">Verify credential ↗</a>}
+      </article>)}
+    </div>
+  </section>;
+}
+
+function TestimonialsSection({ content }: { content: PortfolioContent }) {
+  if (!content.testimonials.length) return null;
+  return <section className="section-wrap testimonials-section" id="testimonials">
+    <div className="section-heading"><div><Eyebrow>06 / KIND WORDS</Eyebrow><h2>What collaborators say.</h2></div></div>
+    <div className="testimonial-grid">{content.testimonials.map((item) => <figure className="testimonial-card" key={item.id}>
+      <blockquote>{item.quote}</blockquote><figcaption><strong>{item.author}</strong><span>{[item.role, item.company].filter(Boolean).join(' · ')}</span>
+        {safeHttpUrl(item.source_url) && <a href={safeHttpUrl(item.source_url)} target="_blank" rel="noreferrer">Source ↗</a>}</figcaption>
+    </figure>)}</div>
   </section>;
 }
 
@@ -445,7 +488,6 @@ export function HomePage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const { content, refreshed } = useContent();
-  const [dark, toggleTheme] = useTheme();
   const [tldr, setTldr] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const trackedView = useRef(false);
@@ -453,6 +495,10 @@ export function HomePage() {
     () => resolvePersona(slug, content.personas, content.config.active_persona_id),
     [slug, content.personas, content.config.active_persona_id],
   );
+  const selectedTheme = content.themes.find(
+    (theme) => theme.id === (persona?.theme_id ?? content.config.active_theme_id),
+  ) ?? content.themes[0];
+  const [dark, toggleTheme] = useTheme(selectedTheme?.tokens);
   const projects = useMemo(() => {
     const visible = content.projects.filter((project) => project.is_visible);
     return persona?.pinned_project_slugs.length
@@ -469,6 +515,9 @@ export function HomePage() {
       experience: 'about',
       about: 'about',
       skills: 'skills',
+      education: 'credentials',
+      certifications: 'credentials',
+      testimonials: 'testimonials',
     };
     const requested = persona?.section_order.length
       ? persona.section_order
@@ -476,13 +525,15 @@ export function HomePage() {
     const elements: Record<string, ReactNode> = {
       proof: <FocusStrip roleTitle={content.config.role_title} />,
       work: <WorkSection projects={projects} />,
-      about: <AboutSection content={content} />,
-      skills: <SkillsSection content={content} />,
+      about: <AboutSection content={content} persona={persona} />,
+      skills: <SkillsSection content={content} pinnedSkillIds={persona?.pinned_skill_ids ?? []} />,
+      credentials: <CredentialsSection content={content} />,
+      testimonials: <TestimonialsSection content={content} />,
     };
     const seen = new Set<string>();
     return requested.flatMap((section) => {
       const key = aliases[section];
-      if (!key || seen.has(key)) return [];
+      if (!key || seen.has(key) || !elements[key]) return [];
       seen.add(key);
       return [<div key={key}>{elements[key]}</div>];
     });
@@ -519,7 +570,7 @@ export function HomePage() {
       <ContactSection content={content} persona={persona?.slug ?? 'engineer'} campaign={searchParams.get('c')} />
     </main>
     <footer className="site-footer section-wrap"><Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link>
-      <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button>
+      <span>Designed with intent. Built with care.</span><button className="footer-mode" onClick={() => setTldr((value) => !value)} aria-pressed={tldr}>{tldr ? 'Exit quick view' : 'Recruiter quick view'}</button><Link className="footer-mode" to="/admin">Admin</Link>
       <span>{refreshed ? 'CONTENT UP TO DATE' : 'LOADING LIVE CONTENT'} <i className={`sync-dot ${refreshed ? 'synced' : ''}`} /></span></footer>
     <nav className="mobile-dock" aria-label="Quick links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Toolkit</a><a href="#contact">Contact</a></nav>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} projects={projects} />

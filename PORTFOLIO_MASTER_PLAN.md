@@ -644,6 +644,8 @@ CI blocks merges when unit/e2e/Lighthouse gates fail.
 
 Launch target: Phases 0–6. A live site with three great case studies beats a perfect system that never ships.
 
+Checklist marks describe implementation in the repository; pushing and configuring the production Supabase/GitHub secrets are separate deployment steps.
+
 ### Phase 0 — Content prep (starts now, runs in parallel)
 - [ ] One-line positioning for engineer, founder, freelance
 - [ ] Draft 3 flagship case studies (problem, role, approach, result, what I'd change)
@@ -668,14 +670,14 @@ Launch target: Phases 0–6. A live site with three great case studies beats a p
 - [x] Use existing repo `Manish5476/manish5476`
 - [x] Scaffold Vite + React + TS + Tailwind
 - [x] Add Supabase client, schema types, `.env.example`
-- [ ] Snapshot script + deploy workflow; Pages source = GitHub Actions
+- [x] Snapshot script + deploy workflow; Pages source = GitHub Actions
 - [ ] Set repo Variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`)
 - [ ] Hash router + provider shell
 
 **Acceptance:** empty page is live and logs real Supabase data.
 
 ### Phase 3 — Design system
-- [ ] Tokens → CSS variables; ThemeProvider; light + dark theme rows
+- [x] Tokens → CSS variables; theme selection; light + dark theme rows
 - [ ] Canvas, Pill, Button, Chip, StudioCard, ObsidianCard
 - [ ] Tilt + FlipCard (pointer, keyboard, reduced-motion)
 - [ ] Drawer, Modal, Tabs, Toast, Skeleton, DeviceFrame
@@ -688,17 +690,17 @@ Launch target: Phases 0–6. A live site with three great case studies beats a p
 - [ ] Proof strip, Flagship, case-study drawer + page
 - [ ] Experience, Skills, Ventures, Lab, Testimonials, Education
 - [x] Contact section (UI only)
-- [ ] Persona-aware section ordering
+- [x] Persona-aware section ordering
 - [ ] Mobile pass at all breakpoints
 
 **Acceptance:** sections render from live data; Lighthouse ≥95 mobile.
 
 ### Phase 5 — Edge Functions + Admin v1
 - [ ] Deploy `submit-inquiry`; connect contact form
-- [ ] Admin login + guard; generic CRUD kit
-- [ ] Projects, Experience, Skills, Settings, Media upload
-- [ ] Persona editor + Set as default; Themes activate
-- [ ] `trigger-publish` + Publish button
+- [x] Admin login + RLS-protected section forms
+- [x] Projects, Experience, Skills, Settings, Media upload
+- [x] Persona editor + Set as default; Themes activate
+- [x] `trigger-publish` + Publish button
 
 **Acceptance:** run the site from admin without touching code; form spam blocked.
 
@@ -720,11 +722,11 @@ Launch target: Phases 0–6. A live site with three great case studies beats a p
 - [ ] Optional intro / theme switcher
 
 ### Phase 8 — Admin v2
-- [ ] JD Matcher + draft persona
-- [ ] Revisions + restore
-- [ ] Inquiry pipeline
-- [ ] Analytics dashboard
-- [ ] Export / Import JSON, media usage cleanup
+- [x] JD Matcher + unpublished draft persona
+- [x] Revisions + restore
+- [x] Inquiry pipeline
+- [x] Analytics dashboard
+- [x] Export / Import JSON, media usage cleanup
 
 ### Phase 9 — Hardening
 - [ ] CSP meta tag

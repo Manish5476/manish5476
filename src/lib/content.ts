@@ -2,9 +2,10 @@ import { seedContent } from '../data/seed';
 import type { Json } from './database.types';
 import type { PortfolioContent, Project } from '../types';
 import { supabase } from './supabase';
+import { normalizeThemeTokens } from './theme';
 
 const projectFields =
-  'id,slug,title,tagline,kind,tier,status,role,category,year,tech_stack,metrics,cover_url,case_study_md,live_url,repo_url,is_visible,sort_order';
+  'id,slug,title,tagline,kind,tier,status,role,category,year,team_size,users_count,tech_stack,metrics,cover_url,gallery_urls,case_study_md,architecture_md,retrospective_md,live_url,repo_url,is_visible,sort_order';
 
 function parseMetrics(value: Json): Project['metrics'] {
   if (!Array.isArray(value)) return [];
@@ -27,31 +28,70 @@ function parseLinks(value: Json): PortfolioContent['config']['links'] {
   return links;
 }
 
+function parseExperienceOverrides(value: unknown): NonNullable<PortfolioContent['personas'][number]['experience_overrides']> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const overrides: NonNullable<PortfolioContent['personas'][number]['experience_overrides']> = {};
+  for (const [id, entry] of Object.entries(value)) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const raw = entry as Record<string, unknown>;
+    const hidden = raw.hidden === true;
+    const bullets = Array.isArray(raw.bullets)
+      ? raw.bullets.filter((bullet): bullet is string => typeof bullet === 'string')
+      : undefined;
+    if (hidden || bullets) overrides[id] = {
+      ...(hidden ? { hidden: true } : {}),
+      ...(bullets ? { bullets } : {}),
+    };
+  }
+  return overrides;
+}
+
 export async function loadContent(): Promise<PortfolioContent> {
   let snapshot = seedContent;
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}content.json`);
-    if (response.ok) snapshot = (await response.json()) as PortfolioContent;
+    if (response.ok) {
+      const loaded = await response.json() as PortfolioContent;
+      snapshot = {
+        ...loaded,
+        themes: (loaded.themes ?? []).map((theme) => ({
+          ...theme,
+          tokens: normalizeThemeTokens(theme.tokens),
+        })),
+        personas: loaded.personas.map((persona) => ({
+          ...persona,
+          experience_overrides: parseExperienceOverrides(persona.experience_overrides),
+        })),
+      };
+    }
   } catch (error) {
     console.warn('Build-time content snapshot was unavailable; using bundled starter content.', error);
   }
   if (!supabase) return snapshot;
 
-  const [configResult, projectsResult, skillsResult, experiencesResult, personasResult] =
+  const [configResult, themesResult, projectsResult, skillsResult, experiencesResult, personasResult, educationResult, certificationsResult, testimonialsResult] =
     await Promise.all([
       supabase.from('site_config').select('*').eq('id', 1).maybeSingle(),
+      supabase.from('themes').select('*').order('name'),
       supabase.from('projects').select(projectFields).eq('is_visible', true).order('sort_order'),
       supabase.from('skills').select('id,name,category,sort_order').eq('is_visible', true).order('sort_order'),
       supabase.from('experiences').select('*').eq('is_visible', true).order('sort_order'),
       supabase.from('personas').select('*').eq('is_published', true),
+      supabase.from('education').select('*').eq('is_visible', true).order('sort_order'),
+      supabase.from('certifications').select('*').eq('is_visible', true).order('sort_order'),
+      supabase.from('testimonials').select('*').eq('is_visible', true).order('sort_order'),
     ]);
 
   const errors = [
     configResult.error,
+    themesResult.error,
     projectsResult.error,
     skillsResult.error,
     experiencesResult.error,
     personasResult.error,
+    educationResult.error,
+    certificationsResult.error,
+    testimonialsResult.error,
   ].filter(Boolean);
 
   if (errors.length > 0) {
@@ -67,6 +107,7 @@ export async function loadContent(): Promise<PortfolioContent> {
   return {
     config: configResult.data
       ? {
+          active_theme_id: configResult.data.active_theme_id,
           active_persona_id: configResult.data.active_persona_id,
           full_name: configResult.data.full_name ?? seedContent.config.full_name,
           role_title: configResult.data.role_title ?? seedContent.config.role_title,
@@ -74,10 +115,20 @@ export async function loadContent(): Promise<PortfolioContent> {
           email: configResult.data.email,
           availability: configResult.data.availability ?? seedContent.config.availability,
           links: parseLinks(configResult.data.links),
+          avatar_url: configResult.data.avatar_url,
+          calendar_url: configResult.data.calendar_url,
+          seo_title: configResult.data.seo_title,
+          seo_description: configResult.data.seo_description,
+          og_image_url: configResult.data.og_image_url,
         }
       : snapshot.config,
+    themes: (themesResult.data ?? []).map((theme) => ({
+      ...theme,
+      tokens: normalizeThemeTokens(theme.tokens),
+    })),
     personas: (personasResult.data ?? []).map((persona) => ({
           id: persona.id,
+          theme_id: persona.theme_id,
           slug: persona.slug,
           label: persona.label,
           headline: persona.headline ?? seedContent.personas[0].headline,
@@ -86,7 +137,9 @@ export async function loadContent(): Promise<PortfolioContent> {
           pinned_project_slugs: (persona.pinned_project_ids ?? [])
             .map((id: string) => projectSlugById.get(id))
             .filter((slug: string | undefined): slug is string => Boolean(slug)),
+          pinned_skill_ids: persona.pinned_skill_ids ?? [],
           section_order: persona.section_order ?? seedContent.personas[0].section_order,
+          experience_overrides: parseExperienceOverrides(persona.experience_overrides),
           is_published: persona.is_published,
           is_unlisted: persona.is_unlisted,
           expires_at: persona.expires_at,
@@ -106,5 +159,8 @@ export async function loadContent(): Promise<PortfolioContent> {
       ...skill,
       category: skill.category ?? null,
     })),
+    education: educationResult.data ?? [],
+    certifications: certificationsResult.data ?? [],
+    testimonials: testimonialsResult.data ?? [],
   };
 }

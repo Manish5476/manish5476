@@ -2,7 +2,48 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import type { Database, Json } from '../lib/database.types';
 import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
+import { ProfileSection } from './ProfileSection';
+import { uploadAdminAsset } from './media';
+import { AdminResourceSection } from './AdminResourceSections';
+import { ThemeSection } from './ThemeSection';
+import { PersonaSection } from './PersonaSection';
+import { JDMatcherSection } from './JDMatcherSection';
+import { RevisionHistorySection } from './RevisionHistorySection';
+import { MediaBackupSection } from './MediaBackupSection';
+import {
+  AdminAnalytics,
+  AdminDashboard,
+  AdminInquiries,
+  AdminPublishSection,
+  AdminResumeSection,
+} from './AdminOperations';
+
+type AdminSection =
+  | 'overview' | 'profile' | 'projects' | 'experience' | 'skills' | 'education'
+  | 'certifications' | 'testimonials' | 'personas' | 'inquiries' | 'analytics'
+  | 'resume' | 'publish' | 'themes' | 'jd-matcher' | 'revisions' | 'media-backups';
+
+const adminSections: Array<{ id: AdminSection; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'profile', label: 'Profile' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'education', label: 'Education' },
+  { id: 'certifications', label: 'Certifications' },
+  { id: 'testimonials', label: 'Testimonials' },
+  { id: 'personas', label: 'Personas' },
+  { id: 'themes', label: 'Themes' },
+  { id: 'jd-matcher', label: 'JD Matcher' },
+  { id: 'revisions', label: 'Revisions' },
+  { id: 'media-backups', label: 'Media & backups' },
+  { id: 'resume', label: 'Résumés' },
+  { id: 'inquiries', label: 'Inquiries' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'publish', label: 'Publish' },
+];
 
 type AdminProject = {
   id: string;
@@ -15,10 +56,63 @@ type AdminProject = {
   is_visible: boolean;
   sort_order: number;
   live_url: string | null;
+  repo_url: string | null;
+  role: string | null;
+  category: string | null;
+  year: number | null;
+  team_size: number | null;
+  users_count: number | null;
+  tech_stack: string[];
+  metrics: { label: string; value: string }[];
+  cover_url: string | null;
+  gallery_urls: string[];
+  case_study_md: string | null;
+  architecture_md: string | null;
+  retrospective_md: string | null;
 };
 type ProjectDraft = Pick<AdminProject, 'title' | 'slug' | 'tagline' | 'kind' | 'tier' | 'status'> & {
   live_url: string;
+  repo_url: string;
+  role: string;
+  category: string;
+  year: string;
+  team_size: string;
+  users_count: string;
+  tech_stack: string;
+  metrics: string;
+  cover_url: string;
+  gallery_urls: string;
+  case_study_md: string;
+  architecture_md: string;
+  retrospective_md: string;
 };
+type GitHubRepository = {
+  full_name: string;
+  name: string;
+  description: string | null;
+  html_url: string;
+  homepage: string | null;
+  language: string | null;
+  topics: string[];
+  private: boolean;
+  default_branch: string;
+  updated_at: string;
+};
+type GitHubRepositoriesResponse = { repositories: GitHubRepository[]; truncated: boolean };
+
+function parseProjectMetrics(value: Json): AdminProject['metrics'] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    return typeof item.label === 'string' && typeof item.value === 'string'
+      ? [{ label: item.label, value: item.value }]
+      : [];
+  });
+}
+
+function toAdminProject(row: Database['public']['Tables']['projects']['Row']): AdminProject {
+  return { ...row, metrics: parseProjectMetrics(row.metrics) };
+}
 type ProjectKind = ProjectDraft['kind'];
 type ProjectTier = ProjectDraft['tier'];
 type ProjectStatus = ProjectDraft['status'];
@@ -43,6 +137,19 @@ const emptyDraft: ProjectDraft = {
   tier: 'shipped',
   status: 'in_development',
   live_url: '',
+  repo_url: '',
+  role: '',
+  category: '',
+  year: '',
+  team_size: '',
+  users_count: '',
+  tech_stack: '',
+  metrics: '',
+  cover_url: '',
+  gallery_urls: '',
+  case_study_md: '',
+  architecture_md: '',
+  retrospective_md: '',
 };
 
 export function Component() {
@@ -56,6 +163,11 @@ export function Component() {
   const [draft, setDraft] = useState<ProjectDraft>(emptyDraft);
   const [slugEdited, setSlugEdited] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [githubRepositories, setGitHubRepositories] = useState<GitHubRepository[]>([]);
+  const [githubLoading, setGitHubLoading] = useState(false);
+  const [githubStatus, setGitHubStatus] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [activeSection, setActiveSection] = useState<AdminSection>('overview');
 
   useEffect(() => {
     if (!supabase) return;
@@ -76,11 +188,11 @@ export function Component() {
     let active = true;
     setProjectsLoading(true);
     setError('');
-    supabase.from('projects').select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order,live_url').order('sort_order')
+    supabase.from('projects').select('*').order('sort_order')
       .then(({ data, error: queryError }) => {
         if (!active) return;
         if (queryError) setError(queryError.message);
-        else setProjects((data ?? []) as AdminProject[]);
+        else setProjects((data ?? []).map(toAdminProject));
         setProjectsLoading(false);
       });
     return () => { active = false; };
@@ -104,6 +216,58 @@ export function Component() {
     else setProjects((items) => items.map((item) => item.id === project.id ? { ...item, is_visible: !item.is_visible } : item));
   }
 
+  async function loadGitHubRepositories() {
+    if (!supabase) return;
+    setGitHubLoading(true);
+    setGitHubStatus('');
+    const { data, error: invokeError } = await supabase.functions.invoke<GitHubRepositoriesResponse>(
+      'github-repositories',
+      { body: {} },
+    );
+    setGitHubLoading(false);
+    if (invokeError) {
+      setGitHubStatus(`Could not load GitHub repositories. Confirm the github-repositories function is deployed and GH_REPOSITORIES_TOKEN is configured. (${invokeError.message})`);
+      return;
+    }
+    if (!data || !Array.isArray(data.repositories)) {
+      setGitHubStatus('The GitHub repository service returned an invalid response.');
+      return;
+    }
+    setGitHubRepositories(data.repositories);
+    setGitHubStatus(data.truncated ? 'Showing the first 1,000 repositories. Narrow the GitHub token to the repositories you need.' : `${data.repositories.length} repositories loaded.`);
+  }
+
+  function importRepository(fullName: string) {
+    const repository = githubRepositories.find((item) => item.full_name === fullName);
+    if (!repository) return;
+    const title = repository.name;
+    setDraft((current) => ({
+      ...current,
+      title,
+      slug: slugifyProjectTitle(title),
+      tagline: repository.description ?? current.tagline,
+      repo_url: repository.html_url,
+      live_url: repository.homepage ?? current.live_url,
+      tech_stack: [...new Set([repository.language, ...repository.topics].filter((item): item is string => Boolean(item)))].join(', '),
+    }));
+    setSlugEdited(false);
+    setError('');
+  }
+
+  async function uploadCover(file?: File) {
+    if (!file || !user) return;
+    setUploadingCover(true);
+    setError('');
+    try {
+      const coverUrl = await uploadAdminAsset(user.id, 'portfolio-media', file);
+      setDraft((current) => ({ ...current, cover_url: coverUrl }));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Project image upload failed.');
+    } finally {
+      setUploadingCover(false);
+    }
+  }
+
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -117,6 +281,32 @@ export function Component() {
       setError('Live project URL must start with https:// or http://.');
       return;
     }
+    const repoUrl = draft.repo_url.trim();
+    if (repoUrl && !/^https?:\/\/\S+$/i.test(repoUrl)) {
+      setError('Repository URL must start with https:// or http://.');
+      return;
+    }
+    const metrics = draft.metrics.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+      const separator = line.indexOf('|');
+      return separator < 1
+        ? null
+        : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() };
+    });
+    if (metrics.some((metric) => !metric || !metric.label || !metric.value)) {
+      setError('Enter each proof metric on its own line as “Label | Value”.');
+      return;
+    }
+    const integerFields = [
+      ['year', draft.year],
+      ['team size', draft.team_size],
+      ['user count', draft.users_count],
+    ] as const;
+    for (const [label, value] of integerFields) {
+      if (value && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+        setError(`${label} must be a non-negative whole number.`);
+        return;
+      }
+    }
 
     setBusy(true);
     setError('');
@@ -126,6 +316,19 @@ export function Component() {
       slug,
       tagline: draft.tagline?.trim() || null,
       live_url: liveUrl || null,
+      repo_url: repoUrl || null,
+      role: draft.role.trim() || null,
+      category: draft.category.trim() || null,
+      year: draft.year ? Number(draft.year) : null,
+      team_size: draft.team_size ? Number(draft.team_size) : null,
+      users_count: draft.users_count ? Number(draft.users_count) : null,
+      tech_stack: [...new Set(draft.tech_stack.split(',').map((item) => item.trim()).filter(Boolean))],
+      metrics: metrics.filter((metric): metric is { label: string; value: string } => metric !== null),
+      cover_url: draft.cover_url.trim() || null,
+      gallery_urls: draft.gallery_urls.split('\n').map((item) => item.trim()).filter(Boolean),
+      case_study_md: draft.case_study_md.trim() || null,
+      architecture_md: draft.architecture_md.trim() || null,
+      retrospective_md: draft.retrospective_md.trim() || null,
     };
     const result = editingId
       ? await supabase.from('projects').update(payload).eq('id', editingId)
@@ -142,13 +345,13 @@ export function Component() {
 
     const { data, error: refreshError } = await supabase
       .from('projects')
-      .select('id,title,slug,tagline,kind,tier,status,is_visible,sort_order,live_url')
+      .select('*')
       .order('sort_order');
     if (refreshError) {
       setError(refreshError.message);
       return;
     }
-    setProjects((data ?? []) as AdminProject[]);
+    setProjects((data ?? []).map(toAdminProject));
     setEditingId(null);
     setDraft(emptyDraft);
     setSlugEdited(false);
@@ -164,6 +367,19 @@ export function Component() {
       tier: project.tier,
       status: project.status,
       live_url: project.live_url ?? '',
+      repo_url: project.repo_url ?? '',
+      role: project.role ?? '',
+      category: project.category ?? '',
+      year: project.year?.toString() ?? '',
+      team_size: project.team_size?.toString() ?? '',
+      users_count: project.users_count?.toString() ?? '',
+      tech_stack: project.tech_stack.join(', '),
+      metrics: project.metrics.map((metric) => `${metric.label} | ${metric.value}`).join('\n'),
+      cover_url: project.cover_url ?? '',
+      gallery_urls: project.gallery_urls.join('\n'),
+      case_study_md: project.case_study_md ?? '',
+      architecture_md: project.architecture_md ?? '',
+      retrospective_md: project.retrospective_md ?? '',
     });
     setSlugEdited(true);
   }
@@ -194,6 +410,26 @@ export function Component() {
           <button className="button button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
         </form> : <div className="admin-content">
           <div className="admin-toolbar"><p>Signed in as {user.email}</p><button className="button button-quiet" onClick={signOut}>Sign out</button></div>
+          <nav className="admin-nav" aria-label="Admin sections">
+            {adminSections.map((section) => <button className={activeSection === section.id ? 'is-active' : ''} type="button" key={section.id} aria-current={activeSection === section.id ? 'page' : undefined} onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+          </nav>
+          {activeSection === 'overview' && <AdminDashboard onNavigate={(section) => setActiveSection(section)} />}
+          {activeSection === 'profile' && <ProfileSection userId={user.id} />}
+          {activeSection === 'experience' && <AdminResourceSection resource="experience" />}
+          {activeSection === 'skills' && <AdminResourceSection resource="skills" />}
+          {activeSection === 'education' && <AdminResourceSection resource="education" />}
+          {activeSection === 'certifications' && <AdminResourceSection resource="certifications" />}
+          {activeSection === 'testimonials' && <AdminResourceSection resource="testimonials" />}
+          {activeSection === 'personas' && <PersonaSection />}
+          {activeSection === 'themes' && <ThemeSection />}
+          {activeSection === 'jd-matcher' && <JDMatcherSection onCreated={() => setActiveSection('personas')} />}
+          {activeSection === 'revisions' && <RevisionHistorySection />}
+          {activeSection === 'media-backups' && <MediaBackupSection userId={user.id} />}
+          {activeSection === 'inquiries' && <AdminInquiries />}
+          {activeSection === 'analytics' && <AdminAnalytics />}
+          {activeSection === 'resume' && <AdminResumeSection userId={user.id} />}
+          {activeSection === 'publish' && <AdminPublishSection />}
+          {activeSection === 'projects' && <>
           <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-quiet" onClick={() => {
             setEditingId(null);
             setDraft(emptyDraft);
@@ -202,6 +438,15 @@ export function Component() {
           }}>Add a project</button></div>
           <form className="admin-project-form" onSubmit={(event) => void saveProject(event)}>
             <p className="eyebrow">{editingId ? 'EDIT PROJECT' : 'NEW DRAFT'}</p>
+            <section className="admin-github-import" aria-label="Import project from GitHub">
+              <div><strong>Start from a GitHub repository</strong><p>Select one of your public or private repositories to prefill the project details.</p></div>
+              <button className="button button-quiet" type="button" onClick={() => void loadGitHubRepositories()} disabled={githubLoading}>{githubLoading ? 'Loading repositories…' : 'Load repositories'}</button>
+              {githubRepositories.length > 0 && <label>Repository<select defaultValue="" onChange={(event) => importRepository(event.target.value)}>
+                <option value="" disabled>Choose a repository</option>
+                {githubRepositories.map((repository) => <option key={repository.full_name} value={repository.full_name}>{repository.full_name}{repository.private ? ' · Private' : ''}</option>)}
+              </select></label>}
+              {githubStatus && <p className={githubStatus.startsWith('Could not') ? 'form-error' : 'admin-help'} role={githubStatus.startsWith('Could not') ? 'alert' : 'status'}>{githubStatus}</p>}
+            </section>
             <div className="admin-project-basics">
               <label>Project title<input value={draft.title} onChange={(event) => {
                 const title = event.target.value;
@@ -224,12 +469,34 @@ export function Component() {
               setError('');
             }} placeholder="https://apex-infinity.example" autoCapitalize="none" /></label>
             <p className="admin-help">Paste the full website address here. The slug above is only used in the portfolio page URL.</p>
+            <label>Repository URL<input type="url" value={draft.repo_url} onChange={(event) => setDraft({ ...draft, repo_url: event.target.value })} placeholder="https://github.com/owner/repository" autoCapitalize="none" /></label>
             <label>Short description<textarea value={draft.tagline ?? ''} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} maxLength={300} rows={3} placeholder="What does this project do?" /></label>
+            <div className="admin-form-row">
+              <label>Your role<input value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })} placeholder="Solo builder, Lead developer…" /></label>
+              <label>Category<input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} placeholder="Product, Venture…" /></label>
+              <label>Year<input type="number" min="0" step="1" value={draft.year} onChange={(event) => setDraft({ ...draft, year: event.target.value })} /></label>
+            </div>
+            <div className="admin-form-row">
+              <label>Team size<input type="number" min="0" step="1" value={draft.team_size} onChange={(event) => setDraft({ ...draft, team_size: event.target.value })} /></label>
+              <label>Users / scale<input type="number" min="0" step="1" value={draft.users_count} onChange={(event) => setDraft({ ...draft, users_count: event.target.value })} /></label>
+              <label>Tech stack<input value={draft.tech_stack} onChange={(event) => setDraft({ ...draft, tech_stack: event.target.value })} placeholder="React, TypeScript, Supabase" /></label>
+            </div>
             <div className="admin-form-row">
               <label>Kind<select value={draft.kind} onChange={(event) => { if (isProjectKind(event.target.value)) setDraft({ ...draft, kind: event.target.value }); }}><option value="project">Project</option><option value="venture">Venture</option></select></label>
               <label>Tier<select value={draft.tier} onChange={(event) => { if (isProjectTier(event.target.value)) setDraft({ ...draft, tier: event.target.value }); }}><option value="flagship">Flagship</option><option value="shipped">Shipped</option><option value="lab">Lab</option></select></label>
               <label>Status<select value={draft.status} onChange={(event) => { if (isProjectStatus(event.target.value)) setDraft({ ...draft, status: event.target.value }); }}><option value="in_development">In development</option><option value="live">Live</option><option value="handed_over">Handed over</option><option value="archived">Archived</option></select></label>
             </div>
+            <label>Proof metrics <span className="admin-help">One per line as <code>Label | Value</code>; only use verified numbers.</span><textarea rows={3} value={draft.metrics} onChange={(event) => setDraft({ ...draft, metrics: event.target.value })} placeholder={'Example\\nUsers | 1,200\\nLoad time | 1.4 s'} /></label>
+            <div className="admin-project-basics">
+              <label>Cover image URL<input type="url" value={draft.cover_url} onChange={(event) => setDraft({ ...draft, cover_url: event.target.value })} placeholder="https://…" /></label>
+              <label className="button button-quiet admin-file-button">{uploadingCover ? 'Uploading image…' : 'Upload cover image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingCover} onChange={(event) => void uploadCover(event.target.files?.[0])} /></label>
+            </div>
+            <label>Gallery image URLs <span className="admin-help">One URL per line.</span><textarea rows={2} value={draft.gallery_urls} onChange={(event) => setDraft({ ...draft, gallery_urls: event.target.value })} /></label>
+            <details className="admin-project-details"><summary>Case study, architecture, and retrospective</summary>
+              <label>Case study (Markdown)<textarea rows={7} value={draft.case_study_md} onChange={(event) => setDraft({ ...draft, case_study_md: event.target.value })} placeholder="## The problem\\n\\n## My contribution\\n\\n## Outcome" /></label>
+              <label>Architecture notes (Markdown)<textarea rows={5} value={draft.architecture_md} onChange={(event) => setDraft({ ...draft, architecture_md: event.target.value })} /></label>
+              <label>What I would do differently<textarea rows={4} value={draft.retrospective_md} onChange={(event) => setDraft({ ...draft, retrospective_md: event.target.value })} /></label>
+            </details>
             <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create hidden draft'}</button>
               {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); setSlugEdited(false); }}>Cancel</button>}</div>
           </form>
@@ -237,6 +504,7 @@ export function Component() {
             projects.length === 0 ? error ? null : <div className="admin-empty"><strong>No projects yet</strong><p>Add your first project above. It will stay hidden until you make it visible.</p></div> :
             <ul className="admin-project-list">{projects.map((project) => <li key={project.id}><div><strong>{project.title}</strong><span>{project.slug} · {project.tier} · {project.status}</span></div>
               <div className="admin-project-actions"><button className="visibility-control" onClick={() => editProject(project)}>Edit</button><button className="visibility-control" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button><button className="visibility-control danger-control" onClick={() => void deleteProject(project)}>Delete</button></div></li>)}</ul>}
+          </>}
         </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
