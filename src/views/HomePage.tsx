@@ -6,8 +6,9 @@ import { track } from '../lib/track';
 import { safeHttpUrl } from '../lib/utils';
 import { orderByPinned, resolvePersona } from '../lib/persona';
 import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { BlogPost, PortfolioContent, Project } from '../types';
+import { normalizeCardStyle, type CardStyleId } from '../lib/cardLayouts';
 import { BlogPostCard } from './BlogPostCard';
 import { normalizeHeroLayout } from '../lib/heroLayouts';
 import { HeroTemplate } from './HeroTemplates';
@@ -15,7 +16,7 @@ import { ProjectCard } from './ProjectCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 function useContent() {
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
   const [refreshed, setRefreshed] = useState(false);
 
   useEffect(() => {
@@ -201,10 +202,12 @@ function TopNav({
         {hasWriting && <Link to="/blog">Writing</Link>}
       </nav>
       <div className="nav-actions">
-        <span className="availability">
-          <i aria-hidden="true" />
-          {availability || 'Open to work'}
-        </span>
+        {availability.trim() && (
+          <span className="availability">
+            <i aria-hidden="true" />
+            {availability}
+          </span>
+        )}
         <button
           type="button"
           className="cmd-trigger"
@@ -229,7 +232,7 @@ function TopNav({
   );
 }
 
-function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionIndex: number }) {
+function WorkSection({ projects, sectionIndex, cardStyle }: { projects: Project[]; sectionIndex: number; cardStyle: CardStyleId }) {
   const [activeTech, setActiveTech] = useState<string>('All');
 
   const topTechFilters = useMemo(() => {
@@ -266,13 +269,13 @@ function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionI
       <div className="section-heading">
         <div>
           <Eyebrow>{formatIndex(sectionIndex)} / SELECTED WORK</Eyebrow>
-          <h2>Ideas, made tangible.</h2>
+          <h2>Selected projects.</h2>
         </div>
-        <p>
-          A few things I'm building and learning from.
-          <br />
-          More detail will follow as the work ships.
-        </p>
+        {projects.length > 0 && (
+          <Link className="text-link" to="/work">
+            All projects ({projects.length}) ↗
+          </Link>
+        )}
       </div>
 
       {topTechFilters.length > 0 && (
@@ -294,7 +297,7 @@ function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionI
 
       <div className="project-grid">
         {featuredPreview.map((project, index) => (
-          <ProjectCard key={project.id} project={project} index={index} />
+          <ProjectCard key={project.id} project={project} index={index} styleVariant={cardStyle} />
         ))}
       </div>
 
@@ -302,16 +305,20 @@ function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionI
         <div className="lab-area">
           <div className="lab-heading">
             <div>
-              <Eyebrow>THE LAB / EXPERIMENTS</Eyebrow>
-              <h3>Experiments &amp; shipped work</h3>
+              <Eyebrow>MORE BUILDS</Eyebrow>
+              <h3>Additional work &amp; experiments</h3>
             </div>
           </div>
           <div className="lab-grid">
             {morePreview.map((project, index) => (
-              <ProjectCard key={project.id} project={project} index={index + featuredPreview.length} />
+              <ProjectCard key={project.id} project={project} index={index + featuredPreview.length} styleVariant={cardStyle} />
             ))}
           </div>
         </div>
+      )}
+
+      {projects.length === 0 && (
+        <p className="quiet-note">No published projects yet.</p>
       )}
 
       {filteredProjects.length > 0 && (
@@ -372,12 +379,7 @@ function AboutSection({
           </h2>
         </div>
         <div className="about-copy">
-          <p className="about-lede">
-            I enjoy working at the intersection of product thinking and engineering — making complex ideas feel clear, useful, and dependable.
-          </p>
-          <p>
-            My current focus spans full-stack development, cross-platform mobile experiences, cloud infrastructure, and practical AI. I value clean interfaces, maintainable systems, and shipping work that solves real problems.
-          </p>
+          {persona?.bio?.trim() && <p className="about-lede">{persona.bio}</p>}
           {experiences.length > 0 ? (
             <div className="experience-list">
               {experiences.map((item) => (
@@ -400,9 +402,9 @@ function AboutSection({
                 </article>
               ))}
             </div>
-          ) : (
-            <p className="quiet-note">Experience details will be added when verified career history is available.</p>
-          )}
+          ) : !persona?.bio?.trim() ? (
+            <p className="quiet-note">Experience details will appear here once added in Admin.</p>
+          ) : null}
         </div>
       </div>
     </section>
@@ -524,7 +526,7 @@ function TestimonialsSection({ content, sectionIndex }: { content: PortfolioCont
   );
 }
 
-function BlogSection({ posts, sectionIndex }: { posts: BlogPost[]; sectionIndex: number }) {
+function BlogSection({ posts, sectionIndex, cardStyle }: { posts: BlogPost[]; sectionIndex: number; cardStyle: CardStyleId }) {
   if (!posts.length) return null;
   return (
     <section className="section-wrap writing-section" id="writing" data-reveal="">
@@ -537,7 +539,7 @@ function BlogSection({ posts, sectionIndex }: { posts: BlogPost[]; sectionIndex:
       </div>
       <div className="blog-grid">
         {posts.slice(0, 3).map((post, index) => (
-          <BlogPostCard post={post} index={index} key={post.id} />
+          <BlogPostCard post={post} index={index} key={post.id} styleVariant={cardStyle} />
         ))}
       </div>
       <Link className="writing-archive-link" to="/blog">
@@ -924,6 +926,7 @@ export function HomePage() {
     [slug, content.personas, content.config.active_persona_id],
   );
   const selectedTheme = resolveActiveTheme(content, persona);
+  const cardStyle = normalizeCardStyle(selectedTheme?.tokens.cardStyle);
   const [dark, toggleTheme] = useThemeMode(selectedTheme?.tokens);
 
   const projects = useMemo(() => {
@@ -973,7 +976,7 @@ export function HomePage() {
       counter += 1;
 
       const elementMap: Record<string, ReactNode> = {
-        work: <WorkSection projects={projects} sectionIndex={counter} />,
+        work: <WorkSection projects={projects} sectionIndex={counter} cardStyle={cardStyle} />,
         about: <AboutSection content={content} persona={persona} sectionIndex={counter} />,
         skills: (
           <SkillsSection
@@ -984,7 +987,7 @@ export function HomePage() {
         ),
         credentials: <CredentialsSection content={content} sectionIndex={counter} />,
         testimonials: <TestimonialsSection content={content} sectionIndex={counter} />,
-        blog: <BlogSection posts={content.blogPosts} sectionIndex={counter} />,
+        blog: <BlogSection posts={content.blogPosts} sectionIndex={counter} cardStyle={cardStyle} />,
       };
 
       if (elementMap[key]) {
@@ -993,7 +996,7 @@ export function HomePage() {
     });
 
     return { orderedSections: nodes, contactSectionIndex: counter + 1 };
-  }, [persona, content, projects]);
+  }, [persona, content, projects, cardStyle]);
 
   const navSectionIds = useMemo(() => ['work', 'about', 'skills', 'contact'], []);
   const activeSection = useScrollSpy(navSectionIds);
@@ -1024,14 +1027,15 @@ export function HomePage() {
   }, [refreshed, slug, persona?.slug, campaign]);
 
   useEffect(() => {
-    document.title = content.config.seo_title?.trim() || `${content.config.full_name} — ${persona?.label ?? 'Portfolio'}`;
+    const fallbackTitle = [content.config.full_name.trim(), persona?.label].filter(Boolean).join(' — ') || 'Portfolio';
+    document.title = content.config.seo_title?.trim() || fallbackTitle;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     const previousDescription = description?.content;
     if (description && content.config.seo_description?.trim()) {
       description.content = content.config.seo_description.trim();
     }
     return () => {
-      document.title = 'Manish — Software Engineer & Builder';
+      document.title = fallbackTitle;
       if (description && previousDescription !== undefined) description.content = previousDescription;
     };
   }, [content.config.full_name, content.config.seo_title, content.config.seo_description, persona?.label]);
@@ -1053,27 +1057,42 @@ export function HomePage() {
         onOpenContact={notifyContactOpen}
       />
       <main id="main">
-        <HeroTemplate
-          layout={normalizeHeroLayout(selectedTheme?.layout)}
-          content={content}
-          persona={persona}
-          projects={projects}
-          blogPosts={content.blogPosts}
-          isCustomPersona={Boolean(slug)}
-          campaign={campaign}
-          totalSections={contactSectionIndex}
-          dark={dark}
-          onThemeToggle={toggleTheme}
-          onContactOpen={notifyContactOpen}
-        />
-        {orderedSections}
-        <ContactSection
-          content={content}
-          persona={persona?.slug ?? 'engineer'}
-          campaign={campaign}
-          sectionIndex={contactSectionIndex}
-          onContactOpen={notifyContactOpen}
-        />
+        {!refreshed ? (
+          <section className="section-wrap home-loading-shell" aria-busy="true" aria-label="Loading portfolio">
+            <div className="loading-skeleton-hero">
+              <div className="ui-skeleton ui-skeleton-pill" />
+              <div className="ui-skeleton ui-skeleton-title" />
+              <div className="ui-skeleton ui-skeleton-text" />
+            </div>
+            <div className="project-grid" aria-hidden="true">
+              {[0, 1].map((item) => <div className="blog-skeleton" key={item} />)}
+            </div>
+          </section>
+        ) : (
+          <>
+            <HeroTemplate
+              layout={normalizeHeroLayout(selectedTheme?.layout)}
+              content={content}
+              persona={persona}
+              projects={projects}
+              blogPosts={content.blogPosts}
+              isCustomPersona={Boolean(slug)}
+              campaign={campaign}
+              totalSections={contactSectionIndex}
+              dark={dark}
+              onThemeToggle={toggleTheme}
+              onContactOpen={notifyContactOpen}
+            />
+            {orderedSections}
+            <ContactSection
+              content={content}
+              persona={persona?.slug ?? 'engineer'}
+              campaign={campaign}
+              sectionIndex={contactSectionIndex}
+              onContactOpen={notifyContactOpen}
+            />
+          </>
+        )}
       </main>
       <footer className="site-footer section-wrap">
         <Link className="wordmark" to="/">

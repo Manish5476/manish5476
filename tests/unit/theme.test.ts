@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyTheme, contrastRatio, normalizeThemeTokens, themeTokensToJson } from '../../src/lib/theme';
 import { HERO_LAYOUTS, normalizeHeroLayout } from '../../src/lib/heroLayouts';
+import { CARD_LAYOUTS, normalizeCardStyle } from '../../src/lib/cardLayouts';
 
 describe('theme tokens', () => {
   it('normalizes legacy flat rows and rejects unsafe color values', () => {
@@ -75,5 +76,17 @@ describe('theme tokens', () => {
     expect(HERO_LAYOUTS.map((item) => item.id)).toEqual(['spatial', 'orbital', 'agency', 'bento', 'split-card']);
     expect(normalizeHeroLayout(undefined)).toBe('spatial');
     expect(normalizeHeroLayout('unknown-layout')).toBe('spatial');
+  });
+
+  it('round-trips cardStyle tokens and falls back to editorial', () => {
+    for (const style of CARD_LAYOUTS) {
+      expect(normalizeCardStyle(style.id)).toBe(style.id);
+      const tokens = normalizeThemeTokens({ cardStyle: style.id });
+      const roundTrip = normalizeThemeTokens(themeTokensToJson(tokens));
+      expect(roundTrip.cardStyle).toBe(style.id);
+    }
+    expect(CARD_LAYOUTS.map((item) => item.id)).toEqual(['editorial', 'overlay', 'bento-pill', 'spotlight']);
+    expect(normalizeCardStyle(undefined)).toBe('editorial');
+    expect(normalizeCardStyle('unknown-card')).toBe('editorial');
   });
 });

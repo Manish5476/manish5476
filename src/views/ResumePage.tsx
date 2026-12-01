@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import { loadContent } from '../lib/content';
 import { orderByPinned, resolvePersona } from '../lib/persona';
 import { track } from '../lib/track';
@@ -13,13 +13,20 @@ export function ResumePage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     loadContent().then((next) => {
-      if (active) setContent(next);
-    }).catch((error: unknown) => console.error('Résumé content refresh failed:', error));
+      if (active) {
+        setContent(next);
+        setLoading(false);
+      }
+    }).catch((error: unknown) => {
+      console.error('Résumé content refresh failed:', error);
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -79,8 +86,9 @@ export function ResumePage() {
   }, [content.config.links]);
 
   useEffect(() => {
-    document.title = `${content.config.full_name} — ${persona?.label ? `${persona.label} ` : ''}Résumé`;
-    return () => { document.title = 'Manish — Software Engineer & Builder'; };
+    const brand = content.config.full_name.trim() || 'Portfolio';
+    document.title = `${brand} — ${persona?.label ? `${persona.label} ` : ''}Résumé`;
+    return () => { document.title = brand; };
   }, [content.config.full_name, persona?.label]);
 
   function trackResumeDownload() {
@@ -90,6 +98,19 @@ export function ResumePage() {
   function handlePrint() {
     trackResumeDownload();
     window.print();
+  }
+
+  if (loading) {
+    return (
+      <main className="resume-page" aria-busy="true">
+        <div className="loading-skeleton-hero">
+          <div className="ui-skeleton ui-skeleton-pill" />
+          <div className="ui-skeleton ui-skeleton-title" />
+          <div className="ui-skeleton ui-skeleton-text" />
+          <div className="ui-skeleton ui-skeleton-banner" />
+        </div>
+      </main>
+    );
   }
 
   return (

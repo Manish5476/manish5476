@@ -1,4 +1,4 @@
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { Json } from './database.types';
 import type { BlogPost, PortfolioContent, Project } from '../types';
 import { supabase } from './supabase';
@@ -54,7 +54,7 @@ function parseExperienceOverrides(value: unknown): NonNullable<PortfolioContent[
 }
 
 export async function loadContent(): Promise<PortfolioContent> {
-  let snapshot = seedContent;
+  let snapshot = emptyContent;
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}content.json`);
     if (response.ok) {
@@ -73,7 +73,7 @@ export async function loadContent(): Promise<PortfolioContent> {
       };
     }
   } catch (error) {
-    console.warn('Build-time content snapshot was unavailable; using bundled starter content.', error);
+    console.warn('Build-time content snapshot was unavailable:', error);
   }
   if (!supabase) return snapshot;
 
@@ -123,11 +123,11 @@ export async function loadContent(): Promise<PortfolioContent> {
       ? {
           active_theme_id: configResult.data.active_theme_id,
           active_persona_id: configResult.data.active_persona_id,
-          full_name: configResult.data.full_name ?? seedContent.config.full_name,
-          role_title: configResult.data.role_title ?? seedContent.config.role_title,
+          full_name: configResult.data.full_name ?? '',
+          role_title: configResult.data.role_title ?? '',
           location: configResult.data.location,
           email: configResult.data.email,
-          availability: configResult.data.availability ?? seedContent.config.availability,
+          availability: configResult.data.availability ?? '',
           links: parseLinks(configResult.data.links),
           avatar_url: configResult.data.avatar_url,
           calendar_url: configResult.data.calendar_url,
@@ -135,7 +135,7 @@ export async function loadContent(): Promise<PortfolioContent> {
           seo_description: configResult.data.seo_description,
           og_image_url: configResult.data.og_image_url,
         }
-      : snapshot.config,
+      : emptyContent.config,
     themes: (themesResult.data ?? []).map((theme) => ({
       ...theme,
       tokens: normalizeThemeTokens(theme.tokens),
@@ -145,15 +145,15 @@ export async function loadContent(): Promise<PortfolioContent> {
           theme_id: persona.theme_id,
           slug: persona.slug,
           label: persona.label,
-          headline: persona.headline ?? seedContent.personas[0].headline,
-          subheadline: persona.subheadline ?? seedContent.personas[0].subheadline,
+          headline: persona.headline ?? '',
+          subheadline: persona.subheadline ?? '',
           bio: persona.bio ?? '',
           resume_url: persona.resume_url ?? null,
           pinned_project_slugs: (persona.pinned_project_ids ?? [])
             .map((id: string) => projectSlugById.get(id))
             .filter((slug: string | undefined): slug is string => Boolean(slug)),
           pinned_skill_ids: persona.pinned_skill_ids ?? [],
-          section_order: persona.section_order ?? seedContent.personas[0].section_order,
+          section_order: persona.section_order ?? ['proof', 'work', 'about', 'skills', 'blog'],
           experience_overrides: parseExperienceOverrides(persona.experience_overrides),
           is_published: persona.is_published,
           is_unlisted: persona.is_unlisted,

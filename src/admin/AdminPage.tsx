@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -235,6 +235,10 @@ export function Component() {
     [themes, activeThemeId],
   );
   const [darkMode, toggleDarkMode] = useThemeMode(activeTheme?.tokens);
+  const handleThemesChange = useCallback((nextThemes: Theme[], nextActiveId: string) => {
+    setThemes(nextThemes);
+    setActiveThemeId(nextActiveId || null);
+  }, []);
   const activeSectionLabel = useMemo(
     () => adminSectionGroups.flatMap((group) => group.sections).find((section) => section.id === activeSection)?.label ?? 'Overview',
     [activeSection],
@@ -646,10 +650,7 @@ export function Component() {
           {activeSection === 'certifications' && <AdminResourceSection resource="certifications" />}
           {activeSection === 'testimonials' && <AdminResourceSection resource="testimonials" />}
           {activeSection === 'personas' && <PersonaSection />}
-          {activeSection === 'themes' && <ThemeSection onThemesChange={(nextThemes, nextActiveId) => {
-            setThemes(nextThemes);
-            setActiveThemeId(nextActiveId || null);
-          }} />}
+          {activeSection === 'themes' && <ThemeSection onThemesChange={handleThemesChange} />}
           {activeSection === 'jd-matcher' && <JDMatcherSection onCreated={() => setActiveSection('personas')} />}
           {activeSection === 'revisions' && <RevisionHistorySection />}
           {activeSection === 'media-backups' && <MediaBackupSection userId={user.id} />}

@@ -1,4 +1,5 @@
 import type { Json } from './database.types';
+import { normalizeCardStyle, type CardStyleId } from './cardLayouts';
 
 export type Palette = {
   bg: string;
@@ -11,7 +12,7 @@ export type Palette = {
   surfaceSolid: string;
 };
 
-export type ThemeTokens = { light: Palette; dark: Palette };
+export type ThemeTokens = { light: Palette; dark: Palette; cardStyle?: CardStyleId };
 
 export type Theme = {
   id: string;
@@ -69,18 +70,20 @@ function parsePalette(value: unknown, fallback: Palette): Palette {
 }
 
 export function normalizeThemeTokens(value: unknown): ThemeTokens {
-  if (!isRecord(value)) return { light: lightDefaults, dark: darkDefaults };
+  if (!isRecord(value)) return { light: lightDefaults, dark: darkDefaults, cardStyle: 'editorial' };
+  const cardStyle = normalizeCardStyle(typeof value.cardStyle === 'string' ? value.cardStyle : undefined);
   if (isRecord(value.light) || isRecord(value.dark)) {
     return {
       light: parsePalette(value.light, lightDefaults),
       dark: parsePalette(value.dark, darkDefaults),
+      cardStyle,
     };
   }
 
   const palette = parsePalette(value, value.mode === 'dark' ? darkDefaults : lightDefaults);
   return value.mode === 'dark'
-    ? { light: lightDefaults, dark: palette }
-    : { light: palette, dark: darkDefaults };
+    ? { light: lightDefaults, dark: palette, cardStyle }
+    : { light: palette, dark: darkDefaults, cardStyle };
 }
 
 export function contrastRatio(foreground: string, background: string): number {
@@ -142,5 +145,9 @@ export function themeTokensToJson(tokens: ThemeTokens): Json {
     surface: palette.surface,
     'surface-solid': palette.surfaceSolid,
   });
-  return { light: serialize(tokens.light), dark: serialize(tokens.dark) };
+  return {
+    light: serialize(tokens.light),
+    dark: serialize(tokens.dark),
+    cardStyle: normalizeCardStyle(tokens.cardStyle),
+  };
 }

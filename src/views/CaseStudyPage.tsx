@@ -5,30 +5,34 @@ import { safeHttpUrl } from '../lib/utils';
 import { loadContent } from '../lib/content';
 import { track } from '../lib/track';
 import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { PortfolioContent, Project } from '../types';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 export function CaseStudyPage() {
   const { slug } = useParams();
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
-  const [loadedProject, setProject] = useState<Project | undefined>(
-    seedContent.projects.find((item) => item.slug === slug),
-  );
-  const [author, setAuthor] = useState(seedContent.config.full_name);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
+  const [loadedProject, setProject] = useState<Project | undefined>(undefined);
+  const [author, setAuthor] = useState('');
+  const [loading, setLoading] = useState(true);
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [dark, toggleTheme] = useThemeMode(resolveActiveTheme(content)?.tokens);
   const trackedSlug = useRef<string | null>(null);
 
   useEffect(() => {
     setShowLivePreview(false);
+    setLoading(true);
     let active = true;
     loadContent().then((next) => {
       if (!active) return;
       setContent(next);
       setProject(next.projects.find((item) => item.slug === slug));
       setAuthor(next.config.full_name);
-    }).catch((error: unknown) => console.error('Project content refresh failed:', error));
+      setLoading(false);
+    }).catch((error: unknown) => {
+      console.error('Project content refresh failed:', error);
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, [slug]);
 
@@ -45,6 +49,19 @@ export function CaseStudyPage() {
     void track('project_open', { project: loadedProject.slug });
   }, [loadedProject?.slug]);
 
+  if (loading) {
+    return (
+      <main className="case-study-page" aria-busy="true">
+        <div className="loading-skeleton-hero">
+          <div className="ui-skeleton ui-skeleton-pill" />
+          <div className="ui-skeleton ui-skeleton-title" />
+          <div className="ui-skeleton ui-skeleton-text" />
+          <div className="ui-skeleton ui-skeleton-banner" />
+        </div>
+      </main>
+    );
+  }
+
   if (!loadedProject) {
     return (
       <main className="not-found">
@@ -55,24 +72,12 @@ export function CaseStudyPage() {
     );
   }
 
-  const normalizeProjectKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const loadedProjectKey = normalizeProjectKey(loadedProject.slug);
-  const loadedTitleKey = normalizeProjectKey(loadedProject.title);
-  const seedProject = seedContent.projects.find((item) =>
-    normalizeProjectKey(item.slug) === loadedProjectKey ||
-    normalizeProjectKey(item.title) === loadedTitleKey,
-  );
-  const taglineContainsFormHelp = /paste the full website address|slug above is only used|short description|reviewers accurate context|project details/i.test(loadedProject.tagline ?? '');
-  const project = taglineContainsFormHelp && seedProject
-    ? { ...loadedProject, ...seedProject, live_url: loadedProject.live_url ?? seedProject.live_url }
-    : loadedProject;
+  const project = loadedProject;
   const liveUrl = safeHttpUrl(project.live_url);
   const repoUrl = safeHttpUrl(project.repo_url);
   const coverUrl = safeHttpUrl(project.cover_url);
-  const tagline = taglineContainsFormHelp ? seedProject?.tagline : project.tagline?.trim();
-  const category = project.category?.trim().length && project.category.trim().length > 1
-    ? project.category
-    : seedProject?.category ?? 'Selected project';
+  const tagline = project.tagline?.trim();
+  const category = project.category?.trim() || 'Project';
   const metrics = project.metrics.filter((metric) => metric.label.trim() && metric.value.trim());
   const brandName = author.trim() || 'Portfolio';
 

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { loadContent } from '../lib/content';
 import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { PortfolioContent, Project } from '../types';
+import { normalizeCardStyle } from '../lib/cardLayouts';
 import { ProjectCard } from './ProjectCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
@@ -14,9 +15,9 @@ const PAGE_SIZE = 9;
 
 export function ProjectIndexPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
-  const [projects, setProjects] = useState<Project[]>(seedContent.projects);
-  const [author, setAuthor] = useState(seedContent.config.full_name);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [author, setAuthor] = useState('');
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState<TierFilter>('all');
   const [tech, setTech] = useState<string>(() => searchParams.get('tech') ?? 'All');
@@ -24,7 +25,10 @@ export function ProjectIndexPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [dark, toggleTheme] = useThemeMode(resolveActiveTheme(content)?.tokens);
+  const activeTheme = resolveActiveTheme(content);
+  const cardStyle = normalizeCardStyle(activeTheme?.tokens.cardStyle);
+  const [dark, toggleTheme] = useThemeMode(activeTheme?.tokens);
+  const cardStyle = normalizeCardStyle(resolveActiveTheme(content)?.tokens.cardStyle);
 
   useEffect(() => {
     let active = true;
@@ -198,14 +202,16 @@ export function ProjectIndexPage() {
         )}
 
         {loading ? (
-          <p className="admin-empty" role="status">Loading projects…</p>
+          <div className="project-grid project-archive-grid" aria-busy="true" aria-label="Loading projects">
+            {[0, 1, 2].map((item) => <div className="blog-skeleton" key={item} />)}
+          </div>
         ) : error ? (
           <p className="form-error" role="alert">{error}</p>
         ) : visibleProjects.length ? (
           <>
             <div className="project-grid project-archive-grid">
               {visibleProjects.map((project, index) => (
-                <ProjectCard key={project.id} project={project} index={index} />
+                <ProjectCard key={project.id} project={project} index={index} styleVariant={cardStyle} />
               ))}
             </div>
             {visibleCount < filteredProjects.length && (
@@ -222,7 +228,7 @@ export function ProjectIndexPage() {
           </>
         ) : (
           <div className="blog-empty-state">
-            <span className="blog-empty-mark" aria-hidden="true">{projects.length ? '⌕' : 'M.'}</span>
+            <span className="blog-empty-mark" aria-hidden="true">{projects.length ? '⌕' : author.trim().slice(0, 1).toUpperCase() || 'W'}</span>
             <p className="eyebrow">{projects.length ? 'NO MATCHES' : 'A QUIET MOMENT'}</p>
             <h2>{projects.length ? 'No projects match those filters.' : 'New work is taking shape.'}</h2>
             <p>{projects.length ? 'Try another search keyword, tier, or technology.' : 'There are no published projects just yet. Check back soon.'}</p>

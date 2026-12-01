@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from '../lib/supabase';
 import { contrastRatio, normalizeThemeTokens, themeTokensToJson, type Palette, type Theme, type ThemeTokens } from '../lib/theme';
 import { HERO_LAYOUTS, normalizeHeroLayout } from '../lib/heroLayouts';
+import { CARD_LAYOUTS, normalizeCardStyle } from '../lib/cardLayouts';
 
 /* ------------------------------------------------------------------ */
 /* Types & constants                                                   */
@@ -268,6 +269,10 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const firstLoad = useRef(true);
+  const onThemesChangeRef = useRef(onThemesChange);
+  useEffect(() => {
+    onThemesChangeRef.current = onThemesChange;
+  }, [onThemesChange]);
 
   const dirty = useMemo(() => snapshot(draft) !== savedJson, [draft, savedJson]);
   const validity = { light: isValid(draft.tokens.light), dark: isValid(draft.tokens.dark) };
@@ -306,7 +311,7 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
     const nextActiveId = configResult.data?.active_theme_id ?? '';
     setThemes(loaded);
     setActiveId(nextActiveId);
-    onThemesChange?.(loaded, nextActiveId);
+    onThemesChangeRef.current?.(loaded, nextActiveId);
     if (firstLoad.current && loaded.length) {
       const selected = loaded.find((theme) => theme.id === nextActiveId) ?? loaded[0];
       const initial = { ...selected };
@@ -316,7 +321,7 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
       firstLoad.current = false;
     }
     setLoading(false);
-  }, [onThemesChange]);
+  }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -373,7 +378,10 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
   }
 
   function applyBrand(color: string) {
-    setDraft((current) => ({ ...current, tokens: generateTokens(color) }));
+    setDraft((current) => ({
+      ...current,
+      tokens: { ...generateTokens(color), cardStyle: current.tokens.cardStyle },
+    }));
     setMessage('Colors created from your brand color. Fine-tune anything below.');
     setError('');
   }
@@ -585,6 +593,31 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
                 }}
               >
                 <span className={`theme-layout-wireframe is-${option.id}`} aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+                <strong>{option.name}</strong>
+                <small>{option.summary}</small>
+              </button>
+            );
+          })}
+        </div>
+        <p className="admin-help theme-sub-label">Card design for projects &amp; writing</p>
+        <div className="theme-layout-picker theme-card-picker" role="radiogroup" aria-label="Project and blog card style">
+          {CARD_LAYOUTS.map((option) => {
+            const active = normalizeCardStyle(draft.tokens.cardStyle) === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`theme-layout-card${active ? ' is-active' : ''}`}
+                onClick={() => {
+                  setDraft((current) => ({ ...current, tokens: { ...current.tokens, cardStyle: option.id } }));
+                  setMessage('');
+                }}
+              >
+                <span className={`theme-card-wireframe is-${option.id}`} aria-hidden="true">
                   <i /><i /><i />
                 </span>
                 <strong>{option.name}</strong>

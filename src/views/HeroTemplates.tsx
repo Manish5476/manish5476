@@ -59,7 +59,11 @@ function IdentityCard({
   const flipControl = useRef<HTMLButtonElement>(null);
   const isFlipped = flipped || focusedBack;
   const publicLinks = getPublicLinks(links);
-  const initial = name.trim().charAt(0).toUpperCase() || 'M';
+  const nameWords = name.trim().split(/\s+/).filter(Boolean);
+  const initial = name.trim().charAt(0).toUpperCase() || 'P';
+  const markInitials = nameWords.length >= 2
+    ? `${nameWords[0][0]}${nameWords[nameWords.length - 1][0]}`.toUpperCase()
+    : name.trim().slice(0, 2).toUpperCase() || 'PF';
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || !shellRef.current) return;
@@ -114,11 +118,13 @@ function IdentityCard({
             <div className="card-glass-shape" aria-hidden="true" />
             <div className="identity-glare" aria-hidden="true" />
             <div className="identity-top">
-              <span className="identity-chip">DIGITAL BUILDER / 001</span>
-              <span className="identity-live" title={availability || 'OPEN TO WORK'}>
-                <i aria-hidden="true" />
-                <span>{availability || 'OPEN TO WORK'}</span>
-              </span>
+              <span className="identity-chip">DIGITAL BUILDER</span>
+              {availability.trim() && (
+                <span className="identity-live" title={availability}>
+                  <i aria-hidden="true" />
+                  <span>{availability}</span>
+                </span>
+              )}
             </div>
             {avatarUrl ? (
               <img className="identity-front-photo" src={avatarUrl} alt="" />
@@ -131,13 +137,11 @@ function IdentityCard({
             <div className="identity-bottom">
               <div>
                 <span className="identity-label">NAME / ROLE</span>
-                <strong>{name}</strong>
-                <span>{role.split('·')[0].trim()}</span>
+                <strong>{name.trim() || 'Portfolio'}</strong>
+                {role.trim() && <span>{role.split('·')[0].trim()}</span>}
               </div>
               <span className="identity-mark">
-                MM
-                <br />
-                26
+                {markInitials}
               </span>
             </div>
             <button
@@ -207,18 +211,23 @@ function SpatialHero({ content, persona, isCustomPersona, campaign, totalSection
     <section className="hero section-wrap" id="top">
       <div className="hero-copy">
         <div className="hero-eyebrow-row">
-          <p className="eyebrow">
-            INDEPENDENT ENGINEER <span className="eyebrow-separator">/</span> PRODUCT BUILDER
-          </p>
+          {(roles.length > 0 || content.config.full_name.trim()) && (
+            <p className="eyebrow">
+              {(roles.length ? roles.slice(0, 2) : [content.config.full_name.trim()]).map((roleItem, idx) => (
+                <span key={roleItem}>
+                  {idx > 0 && <span className="eyebrow-separator"> / </span>}
+                  {roleItem.toUpperCase()}
+                </span>
+              ))}
+            </p>
+          )}
           {isCustomPersona && persona?.label && (
             <span className="persona-badge">TAILORED FOR · {persona.label.toUpperCase()}</span>
           )}
         </div>
-        <h1>{persona?.headline ?? 'I build software with care.'}</h1>
-        <p className="hero-lede">{persona?.subheadline ?? 'Full-stack, mobile, and cloud engineering.'}</p>
-        <p className="hero-description">
-          {persona?.bio ?? 'Building scalable applications, polished mobile experiences, and reliable cloud infrastructure.'}
-        </p>
+        <h1>{persona?.headline || content.config.role_title || content.config.full_name}</h1>
+        {persona?.subheadline && <p className="hero-lede">{persona.subheadline}</p>}
+        {persona?.bio && <p className="hero-description">{persona.bio}</p>}
         <div className="hero-cta-row">
           <a className="button button-primary" href="#work" onClick={scrollToWork}>
             Explore selected work <span aria-hidden="true">↓</span>
@@ -261,26 +270,28 @@ function SpatialHero({ content, persona, isCustomPersona, campaign, totalSection
 
 function OrbitalHero({ content, persona, projects, blogPosts, isCustomPersona, campaign }: HeroProps) {
   const avatarUrl = safeHttpUrl(content.config.avatar_url);
-  const initial = content.config.full_name.trim().charAt(0).toUpperCase() || 'M';
-  const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
+  const initial = content.config.full_name.trim().charAt(0).toUpperCase() || 'P';
+  const resumePath = `/resume/${persona?.slug ?? 'default'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
   const roles = content.config.role_title.split('·').map((item) => item.trim()).filter(Boolean);
   const featured = projects[0];
   const latestPost = blogPosts[0];
+  const eyebrowParts = [content.config.full_name.trim(), content.config.availability.trim()].filter(Boolean);
 
   return (
     <section className="hero-orbital section-wrap" id="top">
       <div className="hero-orbital-header">
         <div className="hero-eyebrow-row hero-orbital-eyebrows">
-          <p className="eyebrow">{content.config.full_name.toUpperCase()} · {content.config.availability.toUpperCase()}</p>
+          {eyebrowParts.length > 0 && <p className="eyebrow">{eyebrowParts.join(' · ').toUpperCase()}</p>}
           {isCustomPersona && persona?.label && (
             <span className="persona-badge">TAILORED FOR · {persona.label.toUpperCase()}</span>
           )}
         </div>
-        <h1>{persona?.headline ?? 'I build software with care.'}</h1>
-        <p className="hero-orbital-sub">
-          {persona?.subheadline ?? content.config.role_title}
-          {persona?.bio ? ` — ${persona.bio}` : ''}
-        </p>
+        <h1>{persona?.headline?.trim() || content.config.full_name.trim() || 'Portfolio'}</h1>
+        {(persona?.subheadline?.trim() || content.config.role_title.trim() || persona?.bio?.trim()) && (
+          <p className="hero-orbital-sub">
+            {[persona?.subheadline?.trim() || content.config.role_title.trim(), persona?.bio?.trim()].filter(Boolean).join(' — ')}
+          </p>
+        )}
         <div className="hero-cta-row hero-orbital-actions">
           <a className="button button-primary" href="#work" onClick={scrollToWork}>
             Explore selected work <span aria-hidden="true">→</span>
@@ -295,13 +306,13 @@ function OrbitalHero({ content, persona, projects, blogPosts, isCustomPersona, c
         <div className="hero-orbital-arc" aria-hidden="true" />
         <Link className="orbital-float orbital-float-left" to={featured ? `/work/${featured.slug}` : '/work'}>
           <span className="orbital-float-badge">✦</span>
-          <strong>{featured ? featured.title : 'Selected Work'}</strong>
-          <small>{featured?.tagline || 'Explore shipped products & case studies.'}</small>
+          <strong>{featured ? featured.title : 'Work Archive'}</strong>
+          {featured?.tagline && <small>{featured.tagline}</small>}
         </Link>
 
         <div className="orbital-centerpiece">
           {avatarUrl ? (
-            <img src={avatarUrl} alt={content.config.full_name} />
+            <img src={avatarUrl} alt={content.config.full_name || 'Profile'} />
           ) : (
             <div className="orbital-monogram" aria-hidden="true">{initial}<span>.</span></div>
           )}
@@ -316,14 +327,18 @@ function OrbitalHero({ content, persona, projects, blogPosts, isCustomPersona, c
 
         <Link className="orbital-float orbital-float-right" to={latestPost ? `/blog/${latestPost.slug}` : '/blog'}>
           <span className="orbital-float-badge">✎</span>
-          <strong>{latestPost ? latestPost.title : `${content.skills.length}+ Tools & Stack`}</strong>
+          <strong>{latestPost ? latestPost.title : `${content.skills.length} Skills & Tools`}</strong>
           <small>{latestPost?.excerpt || content.skills.slice(0, 4).map((s) => s.name).join(' · ')}</small>
         </Link>
       </div>
 
       <div className="hero-orbital-footer">
-        <span>{content.config.location || 'Available globally'} · {projects.length} visible {projects.length === 1 ? 'project' : 'projects'}</span>
-        <span>Less chaos. More clarity.</span>
+        <span>
+          {[content.config.location?.trim(), `${projects.length} visible ${projects.length === 1 ? 'project' : 'projects'}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        {content.config.availability.trim() && <span>{content.config.availability}</span>}
       </div>
     </section>
   );
@@ -331,20 +346,24 @@ function OrbitalHero({ content, persona, projects, blogPosts, isCustomPersona, c
 
 function AgencyHero({ content, persona, projects, blogPosts, isCustomPersona, campaign }: HeroProps) {
   const avatarUrl = safeHttpUrl(content.config.avatar_url);
-  const initial = content.config.full_name.trim().charAt(0).toUpperCase() || 'M';
-  const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
+  const initial = content.config.full_name.trim().charAt(0).toUpperCase() || 'P';
+  const resumePath = `/resume/${persona?.slug ?? 'default'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
   const roles = content.config.role_title.split('·').map((item) => item.trim()).filter(Boolean);
   const spotlight = projects[0];
-  const headlineWords = (persona?.headline ?? 'I build software with care.').trim().split(/\s+/);
+  const rawHeadline = persona?.headline?.trim() || content.config.full_name.trim() || 'Portfolio';
+  const headlineWords = rawHeadline.split(/\s+/);
   const splitAt = Math.max(1, Math.ceil(headlineWords.length / 2));
   const leadHeadline = headlineWords.slice(0, splitAt).join(' ');
   const accentHeadline = headlineWords.slice(splitAt).join(' ');
+  const agencyDesc = persona?.bio?.trim() || persona?.subheadline?.trim() || content.config.role_title.trim();
 
   return (
     <section className="hero-agency section-wrap" id="top">
       <div className="hero-agency-copy">
         <div className="hero-eyebrow-row">
-          <span className="agency-pill"><i aria-hidden="true" /> {content.config.availability || 'Open to build'}</span>
+          {content.config.availability.trim() && (
+            <span className="agency-pill"><i aria-hidden="true" /> {content.config.availability}</span>
+          )}
           {isCustomPersona && persona?.label && (
             <span className="persona-badge">FOR · {persona.label.toUpperCase()}</span>
           )}
@@ -352,9 +371,7 @@ function AgencyHero({ content, persona, projects, blogPosts, isCustomPersona, ca
         <h1>
           {leadHeadline} {accentHeadline && <em>{accentHeadline}</em>}
         </h1>
-        <p className="hero-description">
-          {persona?.bio || persona?.subheadline || content.config.role_title}
-        </p>
+        {agencyDesc && <p className="hero-description">{agencyDesc}</p>}
         <div className="hero-cta-row">
           <a className="button button-primary" href="#work" onClick={scrollToWork}>
             Explore selected work <span aria-hidden="true">→</span>
@@ -413,9 +430,11 @@ function AgencyHero({ content, persona, projects, blogPosts, isCustomPersona, ca
               <small>{content.config.full_name}</small>
             </div>
           )}
-          <div className="agency-ribbon" aria-hidden="true">
-            {(roles.length ? roles : ['Engineering', 'Architecture', 'Product']).join('  ·  ')}
-          </div>
+          {roles.length > 0 && (
+            <div className="agency-ribbon" aria-hidden="true">
+              {roles.join('  ·  ')}
+            </div>
+          )}
         </div>
         <div className="agency-floating-cards">
           {roles.slice(0, 3).map((role, index) => (
@@ -601,9 +620,13 @@ function SplitCardHero({ content, persona, projects, isCustomPersona, campaign }
             {isCustomPersona && persona?.label && <span>{persona.label.toUpperCase()}</span>}
           </div>
           <div className="split-editorial-center">
-            <h1>{content.config.full_name}</h1>
-            <p className="split-editorial-sub">{persona?.headline ?? 'I build software with care.'}</p>
-            <p className="split-editorial-bio">{persona?.bio || content.config.role_title}</p>
+            <h1>{content.config.full_name.trim() || 'Portfolio'}</h1>
+            {(persona?.headline?.trim() || content.config.role_title.trim()) && (
+              <p className="split-editorial-sub">{persona?.headline?.trim() || content.config.role_title.trim()}</p>
+            )}
+            {(persona?.bio?.trim() || content.config.role_title.trim()) && (
+              <p className="split-editorial-bio">{persona?.bio?.trim() || content.config.role_title.trim()}</p>
+            )}
             {topTech.length > 0 && (
               <div className="split-editorial-pills">
                 {topTech.map((tech) => (

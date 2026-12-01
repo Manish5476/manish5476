@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadContent } from '../lib/content';
 import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { BlogPost, PortfolioContent } from '../types';
+import { normalizeCardStyle } from '../lib/cardLayouts';
 import { BlogPostCard } from './BlogPostCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
@@ -13,9 +14,9 @@ const MAX_TAG_FILTERS = 10;
 const PAGE_SIZE = 9;
 
 export function BlogIndexPage() {
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [author, setAuthor] = useState('Manish');
+  const [author, setAuthor] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -23,7 +24,10 @@ export function BlogIndexPage() {
   const [tag, setTag] = useState('All');
   const [sortBy, setSortBy] = useState<SortOrder>('newest');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [dark, toggleTheme] = useThemeMode(resolveActiveTheme(content)?.tokens);
+  const activeTheme = resolveActiveTheme(content);
+  const cardStyle = normalizeCardStyle(activeTheme?.tokens.cardStyle);
+  const [dark, toggleTheme] = useThemeMode(activeTheme?.tokens);
+  const cardStyle = normalizeCardStyle(resolveActiveTheme(content)?.tokens.cardStyle);
 
   useEffect(() => {
     let active = true;
@@ -186,7 +190,9 @@ export function BlogIndexPage() {
             {visiblePosts.length > 0 ? (
               <>
                 <div className="blog-grid">
-                  {visiblePosts.map((post, index) => <BlogPostCard post={post} index={index} key={post.id} />)}
+                  {visiblePosts.map((post, index) => (
+                    <BlogPostCard post={post} index={index} styleVariant={cardStyle} key={post.id} />
+                  ))}
                 </div>
                 {visibleCount < filtered.length && (
                   <div className="directory-pagination">

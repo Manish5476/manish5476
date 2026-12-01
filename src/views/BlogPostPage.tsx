@@ -4,7 +4,7 @@ import { MarkdownViewer } from '../components/MarkdownViewer';
 import { loadContent } from '../lib/content';
 import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
 import { safeHttpUrl } from '../lib/utils';
-import { seedContent } from '../data/seed';
+import { emptyContent } from '../data/seed';
 import type { BlogPost, PortfolioContent } from '../types';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
@@ -17,7 +17,7 @@ function readingTime(markdown: string): number {
 
 export function BlogPostPage() {
   const { slug } = useParams();
-  const [content, setContent] = useState<PortfolioContent>(seedContent);
+  const [content, setContent] = useState<PortfolioContent>(emptyContent);
   const [article, setArticle] = useState<Article>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
