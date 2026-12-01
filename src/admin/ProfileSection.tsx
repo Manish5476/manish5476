@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { safeHttpUrl } from '../lib/utils';
 import { uploadAdminAsset } from './media';
+
+type CustomLinkDraft = { label: string; url: string };
 
 type ProfileDraft = {
   full_name: string;
@@ -16,6 +19,7 @@ type ProfileDraft = {
   github: string;
   linkedin: string;
   x: string;
+  custom_links: CustomLinkDraft[];
 };
 
 const emptyDraft: ProfileDraft = {
@@ -32,6 +36,7 @@ const emptyDraft: ProfileDraft = {
   github: '',
   linkedin: '',
   x: '',
+  custom_links: [],
 };
 
 export function ProfileSection({ userId }: { userId: string }) {
@@ -66,6 +71,11 @@ export function ProfileSection({ userId }: { userId: string }) {
           github: typeof links.github === 'string' ? links.github : '',
           linkedin: typeof links.linkedin === 'string' ? links.linkedin : '',
           x: typeof links.x === 'string' ? links.x : '',
+          custom_links: Array.isArray(links.custom) ? links.custom.flatMap((item) => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+            const { label, url } = item as Record<string, unknown>;
+            return typeof label === 'string' && typeof url === 'string' ? [{ label, url }] : [];
+          }) : [],
         });
       }
       setLoading(false);
@@ -75,6 +85,17 @@ export function ProfileSection({ userId }: { userId: string }) {
 
   function update<K extends keyof ProfileDraft>(field: K, value: ProfileDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
+    setMessage('');
+    setError('');
+  }
+
+  function updateCustomLink(index: number, field: keyof CustomLinkDraft, value: string) {
+    setDraft((current) => ({
+      ...current,
+      custom_links: current.custom_links.map((link, linkIndex) =>
+        linkIndex === index ? { ...link, [field]: value } : link,
+      ),
+    }));
     setMessage('');
     setError('');
   }
@@ -97,6 +118,10 @@ export function ProfileSection({ userId }: { userId: string }) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
+    if (draft.custom_links.some((link) => !link.label.trim() || !safeHttpUrl(link.url))) {
+      setError('Enter a label and a valid HTTP(S) URL for each additional public link, or remove the incomplete row.');
+      return;
+    }
     setBusy(true);
     setError('');
     setMessage('');
@@ -116,6 +141,9 @@ export function ProfileSection({ userId }: { userId: string }) {
         ...(draft.github.trim() ? { github: draft.github.trim() } : {}),
         ...(draft.linkedin.trim() ? { linkedin: draft.linkedin.trim() } : {}),
         ...(draft.x.trim() ? { x: draft.x.trim() } : {}),
+        ...(draft.custom_links.length ? {
+          custom: draft.custom_links.map((link) => ({ label: link.label.trim(), url: link.url.trim() })),
+        } : {}),
       },
     });
     setBusy(false);
@@ -153,7 +181,17 @@ export function ProfileSection({ userId }: { userId: string }) {
       <label>GitHub<input type="url" value={draft.github} onChange={(event) => update('github', event.target.value)} placeholder="https://github.com/username" /></label>
       <label>LinkedIn<input type="url" value={draft.linkedin} onChange={(event) => update('linkedin', event.target.value)} placeholder="https://linkedin.com/in/…" /></label>
       <label>X / Twitter<input type="url" value={draft.x} onChange={(event) => update('x', event.target.value)} placeholder="https://x.com/username" /></label>
-    </div></fieldset>
+    </div>
+      <div className="admin-custom-links">
+        <div><strong>Other public links</strong><p className="admin-help">Add a website, blog, YouTube, or any other HTTP(S) profile.</p></div>
+        {draft.custom_links.map((link, index) => <div className="admin-custom-link-row" key={`${index}-${link.label}`}>
+          <label>Link label<input value={link.label} onChange={(event) => updateCustomLink(index, 'label', event.target.value)} maxLength={40} required placeholder="Personal website" /></label>
+          <label>Link URL<input type="url" value={link.url} onChange={(event) => updateCustomLink(index, 'url', event.target.value)} maxLength={500} required placeholder="https://example.com" /></label>
+          <button className="visibility-control danger-control" type="button" onClick={() => update('custom_links', draft.custom_links.filter((_, linkIndex) => linkIndex !== index))} aria-label={`Remove ${link.label || 'additional'} public link`}>Remove</button>
+        </div>)}
+        <button className="button button-quiet" type="button" onClick={() => update('custom_links', [...draft.custom_links, { label: '', url: '' }])}>+ Add another link</button>
+      </div>
+    </fieldset>
 
     <fieldset className="admin-fieldset"><legend>Search appearance</legend><div className="admin-profile-grid">
       <label>SEO title<input value={draft.seo_title} onChange={(event) => update('seo_title', event.target.value)} maxLength={70} /></label>

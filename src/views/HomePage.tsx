@@ -58,6 +58,19 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="eyebrow">{children}</p>;
 }
 
+function getPublicLinks(links: PortfolioContent['config']['links']) {
+  const entries = [
+    { label: 'GitHub', url: links.github },
+    { label: 'LinkedIn', url: links.linkedin },
+    { label: 'X', url: links.x },
+    ...(links.custom ?? []),
+  ];
+  return entries.flatMap(({ label, url }) => {
+    const href = safeHttpUrl(url);
+    return label.trim() && href ? [{ label: label.trim(), url: href }] : [];
+  });
+}
+
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   const status = project.status.replaceAll('_', ' ');
   const isVenture = project.kind === 'venture';
@@ -132,41 +145,80 @@ function TopNav({ dark, onThemeToggle }: { dark: boolean; onThemeToggle: () => v
   );
 }
 
-function IdentityCard({ name, role, github, avatarUrl }: { name: string; role: string; github?: string; avatarUrl?: string | null }) {
+function IdentityCard({ name, role, links, avatarUrl }: {
+  name: string;
+  role: string;
+  links: PortfolioContent['config']['links'];
+  avatarUrl?: string | null;
+}) {
   const [flipped, setFlipped] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [focusedBack, setFocusedBack] = useState(false);
+  const flipControl = useRef<HTMLButtonElement>(null);
+  const isFlipped = flipped || hovering || focusedBack;
+  const publicLinks = getPublicLinks(links);
+  const initial = name.trim().charAt(0).toUpperCase() || 'M';
 
   return (
-    <div className={`identity-shell ${flipped ? 'is-flipped' : ''}`}>
+    <div
+      className={`identity-shell ${isFlipped ? 'is-flipped' : ''}`}
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovering(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHovering(false); }}
+      onFocusCapture={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest('.identity-back')) setFocusedBack(true);
+      }}
+      onBlurCapture={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest('.identity-back')) {
+          const nextTarget = event.relatedTarget;
+          if (!(nextTarget instanceof HTMLElement) || !nextTarget.closest('.identity-back')) setFocusedBack(false);
+        }
+      }}
+    >
       <div className="identity-card">
-        {!flipped ? (
-          <div className="identity-face identity-front">
-            <div className="card-glass-shape" aria-hidden="true" />
-            <div className="identity-top">
-              <span className="identity-chip">DIGITAL BUILDER / 001</span>
-              <span className="identity-live"><i aria-hidden="true" />IN THE WORK</span>
-            </div>
-            {avatarUrl
-              ? <img className="identity-avatar" src={avatarUrl} alt={`${name} profile`} />
-              : <div className="identity-monogram" aria-hidden="true">M<span>.</span></div>}
-            <div className="identity-bottom">
-              <div><span className="identity-label">NAME / ROLE</span><strong>{name}</strong><span>{role.split('·')[0].trim()}</span></div>
-              <span className="identity-mark">MM<br />26</span>
-            </div>
+        <div className="identity-face identity-front" aria-hidden={isFlipped}>
+          <div className="card-glass-shape" aria-hidden="true" />
+          <div className="identity-top">
+            <span className="identity-chip">DIGITAL BUILDER / 001</span>
+            <span className="identity-live"><i aria-hidden="true" />IN THE WORK</span>
           </div>
-        ) : (
-          <div className="identity-face identity-back">
-            <div className="identity-top"><span className="identity-chip">CONNECT / 002</span><span>↗</span></div>
-            <div className="contact-orbit" aria-hidden="true"><span>M</span></div>
-            <div className="identity-links">
-              <span className="identity-label">FIND ME ON THE INTERNET</span>
-              {github && <a href={github} target="_blank" rel="noreferrer">GitHub <span>↗</span></a>}
-              <span>LinkedIn profile pending</span>
-            </div>
+          <div className="identity-monogram" aria-hidden="true">{initial}<span>.</span></div>
+          <div className="identity-bottom">
+            <div><span className="identity-label">NAME / ROLE</span><strong>{name}</strong><span>{role.split('·')[0].trim()}</span></div>
+            <span className="identity-mark">MM<br />26</span>
           </div>
-        )}
+          <button
+            className="identity-face-trigger"
+            type="button"
+            tabIndex={isFlipped ? -1 : 0}
+            aria-label={`Show ${name}'s profile photo`}
+            onClick={(event) => {
+              setFlipped(true);
+              if (event.detail === 0) requestAnimationFrame(() => flipControl.current?.focus());
+            }}
+          />
+        </div>
+        <div className="identity-face identity-back" aria-hidden={!isFlipped}>
+          <div className="identity-top"><span className="identity-chip">PROFILE / 002</span><span>↗</span></div>
+          {avatarUrl
+            ? <img className="identity-avatar" src={avatarUrl} alt={`${name} profile`} />
+            : <div className="contact-orbit" aria-hidden="true"><span>{initial}</span></div>}
+          {publicLinks.length > 0 && <div className="identity-links">
+            <span className="identity-label">FIND ME ON THE INTERNET</span>
+            {publicLinks.map((link, index) => <a href={link.url} key={`${link.label}-${link.url}-${index}`} tabIndex={isFlipped ? 0 : -1} target="_blank" rel="noreferrer">{link.label} <span>↗</span></a>)}
+          </div>}
+        </div>
       </div>
-      <button className="flip-control" onClick={() => setFlipped((value) => !value)} aria-pressed={flipped}>
-        {flipped ? '↶ Turn card' : '↻ Flip to connect'}
+      <button
+        ref={flipControl}
+        className="flip-control"
+        onClick={() => {
+          setHovering(false);
+          setFocusedBack(false);
+          setFlipped(!isFlipped);
+        }}
+        aria-pressed={isFlipped}
+      >
+        {isFlipped ? '↶ Back to identity' : '↻ Hover or tap for portrait'}
       </button>
     </div>
   );
@@ -194,7 +246,12 @@ function Hero({ content, persona }: { content: PortfolioContent; persona: Return
         <div className="card-stage">
           <div className="stage-ring stage-ring-one" />
           <div className="stage-ring stage-ring-two" />
-          <IdentityCard name={content.config.full_name} role={content.config.role_title} github={safeHttpUrl(content.config.links.github)} avatarUrl={safeHttpUrl(content.config.avatar_url)} />
+          <IdentityCard
+            name={content.config.full_name}
+            role={content.config.role_title}
+            links={content.config.links}
+            avatarUrl={safeHttpUrl(content.config.avatar_url)}
+          />
           <span className="stage-note note-top">FIG. 01 — IDENTITY</span>
           <span className="stage-note note-bottom">DESIGNED TO BUILD</span>
         </div>
@@ -328,6 +385,7 @@ function ContactSection({ content, persona, campaign }: {
   const [formState, setFormState] = useState('');
   const [busy, setBusy] = useState(false);
   const githubUrl = safeHttpUrl(content.config.links.github);
+  const publicLinks = getPublicLinks(content.config.links);
   const copyGithub = async () => {
     const url = githubUrl;
     if (!url) return;
@@ -348,7 +406,7 @@ function ContactSection({ content, persona, campaign }: {
     const url = import.meta.env.VITE_SUPABASE_URL;
     const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) {
-      setFormState('The contact form is not connected yet. Please use the GitHub link for now.');
+      setFormState('The contact form is not connected yet. Please use one of the public links for now.');
       return;
     }
     setBusy(true);
@@ -370,14 +428,14 @@ function ContactSection({ content, persona, campaign }: {
       if (!response.ok || !result.ok) {
         setFormState(result.error === 'rate_limited'
           ? 'Too many messages were sent. Please try again later.'
-          : 'Your message could not be sent. Please try again or reach out through GitHub.');
+          : 'Your message could not be sent. Please try again or use one of the public links.');
         return;
       }
       form.reset();
       setFormState('Thanks — your message has been received.');
     } catch (error) {
       console.error('Contact form request failed:', error);
-      setFormState('The message could not be sent. Please try again or reach out through GitHub.');
+      setFormState('The message could not be sent. Please try again or use one of the public links.');
     } finally {
       setBusy(false);
     }
@@ -387,7 +445,13 @@ function ContactSection({ content, persona, campaign }: {
     <Eyebrow>05 / NEXT STEP</Eyebrow><h2>Have something<br /><em>good to build?</em></h2>
     <p>I'm always interested in thoughtful products, meaningful engineering challenges, and good people to work with.</p>
     <div className="contact-actions">
-      {githubUrl && <a className="button button-primary" href={githubUrl} target="_blank" rel="noreferrer">Find me on GitHub <span aria-hidden="true">↗</span></a>}
+      {publicLinks.map((link, index) => <a
+        className={`button ${link.label === 'GitHub' ? 'button-primary' : 'button-quiet'}`}
+        href={link.url}
+        key={`${link.label}-${link.url}-${index}`}
+        target="_blank"
+        rel="noreferrer"
+      >{link.label} <span aria-hidden="true">↗</span></a>)}
       {githubUrl && <button className="button button-quiet" onClick={() => void copyGithub()}>{copied ? 'Copied profile link' : 'Copy profile link'}</button>}
     </div>
     <form className="contact-form" onSubmit={(event) => void submitInquiry(event)}>

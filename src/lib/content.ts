@@ -25,6 +25,13 @@ function parseLinks(value: Json): PortfolioContent['config']['links'] {
     const link = value[key];
     if (typeof link === 'string') links[key] = link;
   }
+  if (Array.isArray(value.custom)) {
+    links.custom = value.custom.flatMap((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+      const { label, url } = item;
+      return typeof label === 'string' && typeof url === 'string' ? [{ label, url }] : [];
+    });
+  }
   return links;
 }
 

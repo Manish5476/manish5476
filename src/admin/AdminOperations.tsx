@@ -233,10 +233,20 @@ export function AdminPublishSection() {
     setBusy(true);
     setError('');
     setMessage('');
-    const { error: invokeError } = await supabase.functions.invoke('trigger-publish', { body: {} });
-    setBusy(false);
-    if (invokeError) setError(`Publish request failed: ${invokeError.message}`);
-    else setMessage('Publish workflow started. Check GitHub Actions for its status.');
+    try {
+      const { error: invokeError } = await supabase.functions.invoke('trigger-publish', { body: {} });
+      if (invokeError) {
+        setError(invokeError.name === 'FunctionsFetchError'
+          ? `Could not reach trigger-publish. Deploy the Edge Function to this Supabase project and set SITE_ORIGIN to ${window.location.origin} (origin only, without a path).`
+          : `Publish request failed: ${invokeError.message}. Check the function's ADMIN_UID, GH_REPOSITORY, and GH_TOKEN secrets.`);
+        return;
+      }
+      setMessage('Publish workflow started. Check GitHub Actions for its status.');
+    } catch (invokeError) {
+      setError(`Publish request failed: ${invokeError instanceof Error ? invokeError.message : 'Unexpected request error.'}`);
+    } finally {
+      setBusy(false);
+    }
   }
   return <section className="admin-operations">
     <div className="admin-section-intro"><p className="eyebrow">DEPLOYMENT</p><h2>Publish changes</h2><p>Publishing triggers the GitHub Pages build. Content changes are already saved in Supabase.</p></div>

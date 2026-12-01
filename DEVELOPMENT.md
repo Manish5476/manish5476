@@ -37,6 +37,8 @@ The authenticated admin is at `/#/admin`. Theme editing validates light/dark tex
 
 Project editing is grouped into responsive sections. Case-study, architecture, and retrospective notes use a Markdown toolbar with write/split/preview modes, outline insertion, word counts, and a sanitized live preview.
 
+Profile settings support GitHub, LinkedIn, and X plus any number of labeled HTTP(S) links; saved links appear on the public profile card and contact section. Admin sections are grouped in a desktop sidebar and switch to horizontally scrollable groups on smaller screens.
+
 The Revisions section restores prior updates/deletions for themes, personas, projects, experience, skills, and testimonials. The Media & backups section lists files in the signed-in admin's storage folders, identifies files not referenced by portfolio records, and offers deletion only after confirmation. JSON import is a non-destructive merge by row ID; it does not delete records absent from the file. Backups exclude inquiries, traffic analytics, and the actual bytes of uploaded files.
 
 ## GitHub Pages deployment
@@ -44,3 +46,5 @@ The Revisions section restores prior updates/deletions for themes, personas, pro
 The selected target is the current public repository, `Manish5476/manish5476`. Its default project Pages origin is `https://manish5476.github.io/manish5476/`; the workflow uses `/manish5476/` as Vite's base path. Override `SITE_URL` or `VITE_BASE_PATH` with repository Variables if a custom domain or different Pages path is configured.
 
 Before deploying, set repository Secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, enable GitHub Pages with **GitHub Actions** as the source, then push to `main` or run the Deploy portfolio workflow. The workflow fails explicitly if the Supabase secrets are missing; it does not publish the starter content by mistake. For admin-triggered publishes, set Supabase Edge Function secrets `GH_REPOSITORY=Manish5476/manish5476` and a narrowly scoped `GH_TOKEN`.
+
+If the admin cannot reach `trigger-publish`, deploy that function to the configured Supabase project and set `SITE_ORIGIN` to the exact browser origin, without the repository path (for this GitHub Pages site: `https://manish5476.github.io`). Also verify the function's `ADMIN_UID`, `GH_REPOSITORY`, and `GH_TOKEN` secrets.

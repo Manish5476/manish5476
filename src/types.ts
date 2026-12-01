@@ -89,6 +89,11 @@ export type Testimonial = {
   sort_order: number;
 };
 
+export type SiteLink = {
+  label: string;
+  url: string;
+};
+
 export type SiteConfig = {
   active_theme_id?: string | null;
   active_persona_id?: string | null;
@@ -97,7 +102,7 @@ export type SiteConfig = {
   location: string | null;
   email: string | null;
   availability: string;
-  links: { github?: string; linkedin?: string; x?: string };
+  links: { github?: string; linkedin?: string; x?: string; custom?: SiteLink[] };
   avatar_url?: string | null;
   calendar_url?: string | null;
   seo_title?: string | null;

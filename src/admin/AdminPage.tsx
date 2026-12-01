@@ -26,24 +26,36 @@ type AdminSection =
   | 'certifications' | 'testimonials' | 'personas' | 'inquiries' | 'analytics'
   | 'resume' | 'publish' | 'themes' | 'jd-matcher' | 'revisions' | 'media-backups';
 
-const adminSections: Array<{ id: AdminSection; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'profile', label: 'Profile' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'education', label: 'Education' },
-  { id: 'certifications', label: 'Certifications' },
-  { id: 'testimonials', label: 'Testimonials' },
-  { id: 'personas', label: 'Personas' },
-  { id: 'themes', label: 'Themes' },
-  { id: 'jd-matcher', label: 'JD Matcher' },
-  { id: 'revisions', label: 'Revisions' },
-  { id: 'media-backups', label: 'Media & backups' },
-  { id: 'resume', label: 'Résumés' },
-  { id: 'inquiries', label: 'Inquiries' },
-  { id: 'analytics', label: 'Analytics' },
-  { id: 'publish', label: 'Publish' },
+const adminSectionGroups: Array<{ label: string; sections: Array<{ id: AdminSection; label: string }> }> = [
+  { label: 'Workspace', sections: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'profile', label: 'Profile' },
+  ] },
+  { label: 'Content', sections: [
+    { id: 'projects', label: 'Projects' },
+    { id: 'experience', label: 'Experience' },
+    { id: 'skills', label: 'Skills' },
+    { id: 'education', label: 'Education' },
+    { id: 'certifications', label: 'Certifications' },
+    { id: 'testimonials', label: 'Testimonials' },
+  ] },
+  { label: 'Presentation', sections: [
+    { id: 'personas', label: 'Personas' },
+    { id: 'themes', label: 'Themes' },
+    { id: 'jd-matcher', label: 'JD Matcher' },
+  ] },
+  { label: 'Operations', sections: [
+    { id: 'revisions', label: 'Revisions' },
+    { id: 'media-backups', label: 'Media & backups' },
+    { id: 'resume', label: 'Résumés' },
+  ] },
+  { label: 'Audience', sections: [
+    { id: 'inquiries', label: 'Inquiries' },
+    { id: 'analytics', label: 'Analytics' },
+  ] },
+  { label: 'Deployment', sections: [
+    { id: 'publish', label: 'Publish' },
+  ] },
 ];
 
 type AdminProject = {
@@ -412,8 +424,12 @@ export function Component() {
         </form> : <div className="admin-content">
           <div className="admin-toolbar"><p>Signed in as {user.email}</p><button className="button button-quiet" onClick={signOut}>Sign out</button></div>
           <nav className="admin-nav" aria-label="Admin sections">
-            {adminSections.map((section) => <button className={activeSection === section.id ? 'is-active' : ''} type="button" key={section.id} aria-current={activeSection === section.id ? 'page' : undefined} onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+            {adminSectionGroups.map((group) => <div className="admin-nav-group" key={group.label}>
+              <span className="admin-nav-group-label">{group.label}</span>
+              {group.sections.map((section) => <button className={activeSection === section.id ? 'is-active' : ''} type="button" key={section.id} aria-current={activeSection === section.id ? 'page' : undefined} onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+            </div>)}
           </nav>
+          <div className="admin-main-content">
           {activeSection === 'overview' && <AdminDashboard onNavigate={(section) => setActiveSection(section)} />}
           {activeSection === 'profile' && <ProfileSection userId={user.id} />}
           {activeSection === 'experience' && <AdminResourceSection resource="experience" />}
@@ -545,9 +561,11 @@ export function Component() {
             <ul className="admin-project-list">{projects.map((project) => <li key={project.id}><div><strong>{project.title}</strong><span>{project.slug} · {project.tier} · {project.status}</span></div>
               <div className="admin-project-actions"><button className="visibility-control" onClick={() => editProject(project)}>Edit</button><button className="visibility-control" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button><button className="visibility-control danger-control" onClick={() => void deleteProject(project)}>Delete</button></div></li>)}</ul>}
           </>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
+          </div>
         </div>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
+      {!user && error && <p className="form-error" role="alert">{error}</p>}
     </section>
   </main>;
 }
