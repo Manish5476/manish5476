@@ -116,7 +116,7 @@ export function ThemeSection() {
       setError(result.error.message);
       return;
     }
-    setMessage('Theme saved.');
+    setMessage('Theme saved. Reload the public site to see the updated palette.');
     await refresh();
   }
 
@@ -125,13 +125,63 @@ export function ThemeSection() {
     setBusy(true);
     setError('');
     setMessage('');
-    const { error: updateError } = await supabase.from('site_config').update({ active_theme_id: themeId }).eq('id', 1);
-    setBusy(false);
-    if (updateError) setError(updateError.message);
-    else {
-      setActiveId(themeId);
-      setMessage('Default theme updated. Personas with their own theme keep that theme.');
+    const { data: config, error: configError } = await supabase
+      .from('site_config')
+      .select('active_theme_id,active_persona_id')
+      .eq('id', 1)
+      .maybeSingle();
+    if (configError || !config) {
+      setBusy(false);
+      setError(configError?.message ?? 'Site settings are missing; the default theme could not be changed.');
+      return;
     }
+
+    let activePersonaMatchesDefault = false;
+    let activePersonaHasOverride = false;
+    if (config.active_persona_id) {
+      const { data: persona, error: personaError } = await supabase
+        .from('personas')
+        .select('theme_id')
+        .eq('id', config.active_persona_id)
+        .maybeSingle();
+      if (personaError) {
+        setBusy(false);
+        setError(personaError.message);
+        return;
+      }
+      activePersonaMatchesDefault = Boolean(config.active_theme_id && persona?.theme_id === config.active_theme_id);
+      activePersonaHasOverride = Boolean(persona?.theme_id && persona.theme_id !== config.active_theme_id);
+    }
+
+    const { data: updatedConfig, error: updateError } = await supabase
+      .from('site_config')
+      .update({ active_theme_id: themeId })
+      .eq('id', 1)
+      .select('id')
+      .maybeSingle();
+    if (updateError || !updatedConfig) {
+      setBusy(false);
+      setError(updateError?.message ?? 'Site settings were not updated; the default theme could not be changed.');
+      return;
+    }
+
+    if (activePersonaMatchesDefault && config.active_persona_id) {
+      const { error: personaUpdateError } = await supabase
+        .from('personas')
+        .update({ theme_id: null })
+        .eq('id', config.active_persona_id);
+      if (personaUpdateError) {
+        setBusy(false);
+        setActiveId(themeId);
+        setError(`Default theme updated, but the active persona still overrides it: ${personaUpdateError.message}`);
+        return;
+      }
+    }
+    setBusy(false);
+    setActiveId(themeId);
+    setMessage(activePersonaHasOverride
+      ? 'Default theme updated. The active persona has its own theme override, so its appearance is unchanged; choose “Use default theme” in Personas to apply this theme. Reload the public site after changing it.'
+      : 'Default theme updated. The active persona now inherits it; personas with distinct overrides keep theirs. Reload the public site to see it.');
   }
 
   function updatePalette(mode: keyof ThemeTokens, key: PaletteKey, value: string) {

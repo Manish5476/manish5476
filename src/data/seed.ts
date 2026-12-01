@@ -28,7 +28,7 @@ export const seedContent: PortfolioContent = {
   personas: [
     {
       id: 'seed-engineer',
-      theme_id: 'seed-studio-light',
+      theme_id: null,
       slug: 'engineer',
       label: 'Engineer',
       headline: 'I build software with care.',

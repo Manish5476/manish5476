@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { contrastRatio, normalizeThemeTokens, themeTokensToJson } from '../../src/lib/theme';
+import { describe, expect, it, vi } from 'vitest';
+import { applyTheme, contrastRatio, normalizeThemeTokens, themeTokensToJson } from '../../src/lib/theme';
 
 describe('theme tokens', () => {
   it('normalizes legacy flat rows and rejects unsafe color values', () => {
@@ -24,5 +24,35 @@ describe('theme tokens', () => {
     expect(normalizeThemeTokens(serialized)).toEqual(tokens);
     expect(contrastRatio(tokens.light.ink, tokens.light.bg)).toBe(21);
     expect(contrastRatio(tokens.dark.ink, tokens.dark.bg)).toBe(21);
+  });
+
+  it('applies the selected palette as CSS variables when switching modes', () => {
+    const tokens = normalizeThemeTokens({
+      light: { bg: '#ffffff', ink: '#000000', accent: '#008060', 'accent-ink': '#000000', surface: '#ffffff' },
+      dark: { bg: '#000000', ink: '#ffffff', accent: '#00aa88', 'accent-ink': '#ffffff', surface: '#111111' },
+    });
+    const properties = new Map<string, string>();
+    const root = {
+      dataset: {} as DOMStringMap,
+      style: {
+        setProperty: (name: string, value: string) => properties.set(name, value),
+        removeProperty: (name: string) => properties.delete(name),
+        color: '',
+        backgroundColor: '',
+      },
+    };
+    vi.stubGlobal('document', { documentElement: root });
+    try {
+      applyTheme(tokens, true);
+      expect(root.dataset.mode).toBe('dark');
+      expect(properties.get('--bg')).toBe('#000000');
+      expect(properties.get('--ink')).toBe('#ffffff');
+      applyTheme(tokens, false);
+      expect(root.dataset.mode).toBe('light');
+      expect(properties.get('--bg')).toBe('#ffffff');
+      expect(properties.get('--ink')).toBe('#000000');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
