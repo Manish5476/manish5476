@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { contrastRatio, normalizeThemeTokens, themeTokensToJson, type Palette, type Theme, type ThemeTokens } from '../lib/theme';
+import { AdminDrawer } from './AdminDrawer';
 
 type ThemeDraft = { id: string | null; name: string; slug: string; layout: string; tokens: ThemeTokens };
 type PaletteKey = keyof Palette;
@@ -38,6 +39,7 @@ export function ThemeSection() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [activeId, setActiveId] = useState('');
   const [draft, setDraft] = useState<ThemeDraft>(newTheme);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -84,6 +86,14 @@ export function ThemeSection() {
     setDraft({ ...theme, tokens: normalizeThemeTokens(theme.tokens) });
     setError('');
     setMessage('');
+    setEditorOpen(true);
+  }
+
+  function startNew() {
+    setDraft(newTheme());
+    setError('');
+    setMessage('');
+    setEditorOpen(true);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -118,6 +128,7 @@ export function ThemeSection() {
     }
     setMessage('Theme saved. Reload the public site to see the updated palette.');
     await refresh();
+    setEditorOpen(false);
   }
 
   async function activate(themeId: string) {
@@ -194,18 +205,25 @@ export function ThemeSection() {
   }
 
   return <section className="admin-operations">
-    <div className="admin-section-intro"><p className="eyebrow">DESIGN SYSTEM</p><h2>Themes</h2><p>Edit accessible light and dark token palettes. The active theme is the default for personas without an assigned theme.</p></div>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="admin-resource-list">
-      {loading ? <p className="admin-empty">Loading themes…</p> : themes.map((theme) => <article className="admin-resource-item" key={theme.id}>
-        <div><strong>{theme.name}</strong><p>/{theme.slug} · {theme.layout}{activeId === theme.id ? ' · Default' : ''}</p></div>
-        <div className="admin-project-actions">
-          <button className="visibility-control" type="button" onClick={() => edit(theme)}>Edit</button>
-          {activeId !== theme.id && <button className="visibility-control" type="button" disabled={busy} onClick={() => void activate(theme.id)}>Make default</button>}
-        </div>
-      </article>)}
-      {!loading && themes.length === 0 && <div className="admin-empty"><strong>No themes found</strong><p>Run the portfolio schema migration to create the starter themes.</p></div>}
+    <div className="admin-section-heading">
+      <div><p className="eyebrow">DESIGN SYSTEM</p><h2>Themes</h2><p className="admin-section-note">Edit accessible light and dark token palettes.</p></div>
+      <button className="button button-primary" type="button" onClick={startNew}>New theme</button>
     </div>
+    {error && !editorOpen && <p className="form-error" role="alert">{error}</p>}
+    {message && <p className="admin-success" role="status">{message}</p>}
+    {loading ? <p className="admin-empty">Loading themes…</p> : themes.length === 0
+      ? <div className="admin-empty"><strong>No themes found</strong><p>Run the portfolio schema migration to create the starter themes.</p></div>
+      : <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+        <thead><tr><th>Theme</th><th>Slug</th><th>Layout</th><th>State</th><th>Actions</th></tr></thead>
+        <tbody>{themes.map((theme) => <tr key={theme.id}>
+          <td><strong>{theme.name}</strong></td><td>/{theme.slug}</td><td>{theme.layout}</td><td>{activeId === theme.id ? 'Default' : 'Available'}</td>
+          <td><div className="admin-project-actions">
+            <button className="visibility-control" type="button" onClick={() => edit(theme)}>Edit</button>
+            {activeId !== theme.id && <button className="visibility-control" type="button" disabled={busy} onClick={() => void activate(theme.id)}>Make default</button>}
+          </div></td>
+        </tr>)}</tbody>
+      </table></div>}
+    <AdminDrawer open={editorOpen} title={draft.id ? 'Edit theme' : 'New theme'} description="Tune both palettes and verify contrast before saving." onClose={() => setEditorOpen(false)} wide>
     <form className="admin-section-form" onSubmit={(event) => void save(event)}>
       <p className="eyebrow">{draft.id ? 'EDIT THEME' : 'NEW THEME'}</p>
       <div className="admin-profile-grid">
@@ -220,11 +238,12 @@ export function ThemeSection() {
           <div className="admin-theme-grid">{paletteFields.map(({ key, label }) => <label key={key}>{label}<input type="color" value={draft.tokens[mode][key]} onChange={(event) => updatePalette(mode, key, event.target.value)} /></label>)}</div>
         </fieldset>;
       })}
-      {message && <p className="admin-success" role="status">{message}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       <div className="admin-form-actions">
         <button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Save theme'}</button>
-        <button className="button button-quiet" type="button" onClick={() => setDraft(newTheme())}>New theme</button>
+        <button className="button button-quiet" type="button" onClick={() => setEditorOpen(false)}>Cancel</button>
       </div>
     </form>
+    </AdminDrawer>
   </section>;
 }

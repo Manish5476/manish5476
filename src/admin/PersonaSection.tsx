@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Json } from '../lib/database.types';
 import { supabase } from '../lib/supabase';
+import { AdminDrawer } from './AdminDrawer';
 
 type PersonaRow = {
   id: string;
@@ -96,6 +97,7 @@ export function PersonaSection() {
   const [themes, setThemes] = useState<ThemeOption[]>([]);
   const [activeId, setActiveId] = useState('');
   const [draft, setDraft] = useState<PersonaDraft>(emptyDraft);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -143,6 +145,14 @@ export function PersonaSection() {
     });
     setError('');
     setMessage('');
+    setEditorOpen(true);
+  }
+
+  function startNew() {
+    setDraft(emptyDraft());
+    setError('');
+    setMessage('');
+    setEditorOpen(true);
   }
 
   function toggleSelection(field: 'pinned_project_ids' | 'pinned_skill_ids', id: string) {
@@ -224,6 +234,7 @@ export function PersonaSection() {
     }
     setMessage('Persona saved.');
     await refresh();
+    setEditorOpen(false);
   }
 
   async function setDefault(id: string) {
@@ -252,19 +263,27 @@ export function PersonaSection() {
   }
 
   return <section className="admin-operations">
-    <div className="admin-section-intro"><p className="eyebrow">PERSONA LENSES</p><h2>Personas</h2><p>Change emphasis and wording while preserving company names, job titles, dates, and verified skills.</p></div>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="admin-resource-list">
-      {loading ? <p className="admin-empty">Loading personas…</p> : personas.map((persona) => <article className="admin-resource-item" key={persona.id}>
-        <div><strong>{persona.label}</strong><p>/{persona.slug} · {persona.is_published ? 'Published' : 'Draft'}{activeId === persona.id ? ' · Default' : ''}</p></div>
-        <div className="admin-project-actions">
-          <button className="visibility-control" type="button" onClick={() => edit(persona)}>Edit</button>
-          {activeId !== persona.id && <button className="visibility-control" type="button" disabled={busy} onClick={() => void setDefault(persona.id)}>Set default</button>}
-          <button className="visibility-control danger-control" type="button" onClick={() => void remove(persona)}>Delete</button>
-        </div>
-      </article>)}
-      {!loading && personas.length === 0 && <div className="admin-empty"><strong>No personas yet</strong><p>Create a persona to tailor emphasis for a role or audience.</p></div>}
+    <div className="admin-section-heading">
+      <div><p className="eyebrow">PERSONA LENSES</p><h2>Personas</h2><p className="admin-section-note">Change emphasis and wording while preserving verified career facts.</p></div>
+      <button className="button button-primary" type="button" onClick={startNew}>New persona</button>
     </div>
+    {error && !editorOpen && <p className="form-error" role="alert">{error}</p>}
+    {message && <p className="admin-success" role="status">{message}</p>}
+    {loading ? <p className="admin-empty">Loading personas…</p> : personas.length === 0
+      ? <div className="admin-empty"><strong>No personas yet</strong><p>Create a persona to tailor emphasis for a role or audience.</p></div>
+      : <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+        <thead><tr><th>Name</th><th>URL</th><th>State</th><th>Actions</th></tr></thead>
+        <tbody>{personas.map((persona) => <tr key={persona.id}>
+          <td><strong>{persona.label}</strong></td><td>/{persona.slug}</td>
+          <td>{persona.is_published ? 'Published' : 'Draft'}{activeId === persona.id ? ' · Default' : ''}</td>
+          <td><div className="admin-project-actions">
+            <button className="visibility-control" type="button" onClick={() => edit(persona)}>Edit</button>
+            {activeId !== persona.id && <button className="visibility-control" type="button" disabled={busy} onClick={() => void setDefault(persona.id)}>Set default</button>}
+            <button className="visibility-control danger-control" type="button" onClick={() => void remove(persona)}>Delete</button>
+          </div></td>
+        </tr>)}</tbody>
+      </table></div>}
+    <AdminDrawer open={editorOpen} title={draft.id ? 'Edit persona' : 'New persona'} description="Adjust persona copy, pinned content, visibility, and section order." onClose={() => setEditorOpen(false)} wide>
     <form className="admin-section-form" onSubmit={(event) => void save(event)}>
       <p className="eyebrow">{draft.id ? 'EDIT PERSONA' : 'NEW PERSONA'}</p>
       <div className="admin-profile-grid">
@@ -310,8 +329,9 @@ export function PersonaSection() {
         <label className="admin-checkbox-field"><input type="checkbox" checked={draft.is_published} onChange={(event) => setDraft((current) => ({ ...current, is_published: event.target.checked }))} /><span>Published</span></label>
         <label className="admin-checkbox-field"><input type="checkbox" checked={draft.is_unlisted} onChange={(event) => setDraft((current) => ({ ...current, is_unlisted: event.target.checked }))} /><span>Unlisted (share-link only)</span></label>
       </div>
-      {message && <p className="admin-success" role="status">{message}</p>}
-      <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Save persona'}</button><button className="button button-quiet" type="button" onClick={() => { setDraft(emptyDraft()); setMessage(''); setError(''); }}>New persona</button></div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : 'Save persona'}</button><button className="button button-quiet" type="button" onClick={() => setEditorOpen(false)}>Cancel</button></div>
     </form>
+    </AdminDrawer>
   </section>;
 }

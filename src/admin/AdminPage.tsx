@@ -15,6 +15,7 @@ import { JDMatcherSection } from './JDMatcherSection';
 import { RevisionHistorySection } from './RevisionHistorySection';
 import { MediaBackupSection } from './MediaBackupSection';
 import { MarkdownEditor } from './MarkdownEditor';
+import { AdminDrawer } from './AdminDrawer';
 import {
   AdminAnalytics,
   AdminDashboard,
@@ -170,6 +171,7 @@ const emptyDraft: ProjectDraft = {
 
 export function Component() {
   const [user, setUser] = useState<User | null>(null);
+  const [siteName, setSiteName] = useState('Portfolio');
   const [projects, setProjects] = useState<AdminProject[]>([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -184,6 +186,7 @@ export function Component() {
   const [githubStatus, setGitHubStatus] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
+  const [projectEditorOpen, setProjectEditorOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -202,6 +205,11 @@ export function Component() {
   useEffect(() => {
     if (!supabase || !user) return;
     let active = true;
+    supabase.from('site_config').select('full_name').eq('id', 1).maybeSingle().then(({ data, error: nameError }) => {
+      if (!active) return;
+      if (nameError) setError(nameError.message);
+      else setSiteName(data?.full_name?.trim() || 'Portfolio');
+    });
     setProjectsLoading(true);
     setError('');
     supabase.from('projects').select('*').order('sort_order')
@@ -371,6 +379,7 @@ export function Component() {
     setEditingId(null);
     setDraft(emptyDraft);
     setSlugEdited(false);
+    setProjectEditorOpen(false);
   }
 
   function editProject(project: AdminProject) {
@@ -398,6 +407,15 @@ export function Component() {
       retrospective_md: project.retrospective_md ?? '',
     });
     setSlugEdited(true);
+    setProjectEditorOpen(true);
+  }
+
+  function startProject() {
+    setEditingId(null);
+    setDraft(emptyDraft);
+    setSlugEdited(false);
+    setError('');
+    setProjectEditorOpen(true);
   }
 
   async function deleteProject(project: AdminProject) {
@@ -415,7 +433,7 @@ export function Component() {
   }
 
   return <main className="admin-page">
-    <header className="case-nav"><Link className="wordmark" to="/"><span className="wordmark-dot" />M.</Link><Link className="text-link" to="/">View public site ↗</Link></header>
+    <header className="case-nav"><Link className="wordmark" to="/"><span className="wordmark-dot" /><span className="wordmark-label">{siteName}</span></Link><Link className="text-link" to="/">View public site ↗</Link></header>
     <section className="admin-panel">
       <p className="eyebrow">PRIVATE / COMMAND CENTER</p>
       <h1>{user ? 'Content, at a glance.' : 'Welcome back.'}</h1>
@@ -434,7 +452,7 @@ export function Component() {
           </nav>
           <div className="admin-main-content">
           {activeSection === 'overview' && <AdminDashboard onNavigate={(section) => setActiveSection(section)} />}
-          {activeSection === 'profile' && <ProfileSection userId={user.id} />}
+          {activeSection === 'profile' && <ProfileSection userId={user.id} onNameChange={(name) => setSiteName(name.trim() || 'Portfolio')} />}
           {activeSection === 'blog' && <BlogSection userId={user.id} />}
           {activeSection === 'experience' && <AdminResourceSection resource="experience" />}
           {activeSection === 'skills' && <AdminResourceSection resource="skills" />}
@@ -451,12 +469,8 @@ export function Component() {
           {activeSection === 'resume' && <AdminResumeSection userId={user.id} />}
           {activeSection === 'publish' && <AdminPublishSection />}
           {activeSection === 'projects' && <>
-          <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-quiet" onClick={() => {
-            setEditingId(null);
-            setDraft(emptyDraft);
-            setSlugEdited(false);
-            setError('');
-          }}>Add a project</button></div>
+          <div className="admin-section-heading"><div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>Projects</h2><p className="admin-section-note">Create a draft, then make it visible when it’s ready.</p></div><button className="button button-primary" type="button" onClick={startProject}>Add project</button></div>
+          <AdminDrawer open={projectEditorOpen} title={editingId ? 'Edit project' : 'Add project'} description="Create a draft, then make it visible when it’s ready." onClose={() => setProjectEditorOpen(false)} wide>
           <form className="admin-project-form" onSubmit={(event) => void saveProject(event)}>
             <p className="eyebrow">{editingId ? 'EDIT PROJECT' : 'NEW DRAFT'}</p>
             <section className="admin-github-import" aria-label="Import project from GitHub">
@@ -557,15 +571,23 @@ export function Component() {
                 />
               </div>
             </section>
+            {error && <p className="form-error" role="alert">{error}</p>}
             <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create hidden draft'}</button>
-              {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setDraft(emptyDraft); setSlugEdited(false); }}>Cancel</button>}</div>
+              <button className="button button-quiet" type="button" onClick={() => setProjectEditorOpen(false)}>Cancel</button></div>
           </form>
+          </AdminDrawer>
           {projectsLoading ? <p className="admin-empty">Loading projects…</p> :
-            projects.length === 0 ? error ? null : <div className="admin-empty"><strong>No projects yet</strong><p>Add your first project above. It will stay hidden until you make it visible.</p></div> :
-            <ul className="admin-project-list">{projects.map((project) => <li key={project.id}><div><strong>{project.title}</strong><span>{project.slug} · {project.tier} · {project.status}</span></div>
-              <div className="admin-project-actions"><button className="visibility-control" onClick={() => editProject(project)}>Edit</button><button className="visibility-control" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button><button className="visibility-control danger-control" onClick={() => void deleteProject(project)}>Delete</button></div></li>)}</ul>}
+            projects.length === 0 ? error ? null : <div className="admin-empty"><strong>No projects yet</strong><p>Add your first project. It will stay hidden until you make it visible.</p></div> :
+            <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+              <thead><tr><th>Project</th><th>Slug</th><th>Tier / Status</th><th>Visibility</th><th>Actions</th></tr></thead>
+              <tbody>{projects.map((project) => <tr key={project.id}>
+                <td><strong>{project.title}</strong></td><td>{project.slug}</td><td>{project.tier} · {project.status.replaceAll('_', ' ')}</td>
+                <td><button className="visibility-control" type="button" onClick={() => void toggleVisibility(project)}>{project.is_visible ? 'Visible' : 'Hidden'}</button></td>
+                <td><div className="admin-project-actions"><button className="visibility-control" type="button" onClick={() => editProject(project)}>Edit</button><button className="visibility-control danger-control" type="button" onClick={() => void deleteProject(project)}>Delete</button></div></td>
+              </tr>)}</tbody>
+            </table></div>}
           </>}
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && !(activeSection === 'projects' && projectEditorOpen) && <p className="form-error" role="alert">{error}</p>}
           <p className="admin-footnote">The database RLS policies are the security boundary. This screen does not grant access by itself.</p>
           </div>
         </div>}

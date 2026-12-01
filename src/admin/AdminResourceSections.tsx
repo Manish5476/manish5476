@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { AdminDrawer } from './AdminDrawer';
 
 type ResourceName = 'experience' | 'skills' | 'education' | 'certifications' | 'testimonials' | 'personas';
 type FormValue = string | boolean;
@@ -333,6 +334,7 @@ export function AdminResourceSection({ resource }: { resource: ResourceName }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const spec = fieldSets[resource];
@@ -363,6 +365,7 @@ export function AdminResourceSection({ resource }: { resource: ResourceName }) {
       await refresh();
       setValues(emptyValues(resource));
       setEditingId(null);
+      setEditorOpen(false);
       setMessage(`${spec.title} saved.`);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : `Unable to save ${spec.title.toLowerCase()}.`);
@@ -391,33 +394,52 @@ export function AdminResourceSection({ resource }: { resource: ResourceName }) {
     setValues(row.values);
     setError('');
     setMessage('');
+    setEditorOpen(true);
+  }
+
+  function startNew() {
+    setEditingId(null);
+    setValues(emptyValues(resource));
+    setError('');
+    setMessage('');
+    setEditorOpen(true);
   }
 
   return <section className="admin-resource-section">
-    <div className="admin-section-intro"><p className="eyebrow">PORTFOLIO CONTENT</p><h2>{spec.title}</h2><p>{spec.description}</p></div>
-    <form className="admin-section-form" onSubmit={(event) => void save(event)}>
-      <p className="eyebrow">{editingId ? 'EDIT ITEM' : 'NEW ITEM'}</p>
-      <div className="admin-resource-fields">
-        {spec.fields.map((field) => <label className={field.type === 'checkbox' ? 'admin-checkbox-field' : ''} key={field.key}>
-          {field.type === 'checkbox'
-            ? <><input type="checkbox" checked={checked(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.checked }))} /><span>{field.label}</span></>
-            : <><span>{field.label}</span>
-              {field.type === 'textarea' || field.type === 'lines'
-                ? <textarea value={text(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} required={field.required} rows={field.type === 'lines' ? 4 : 3} />
-                : <input type={field.type} value={text(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} required={field.required} min={field.type === 'number' ? '0' : undefined} step={field.key === 'years' ? '0.1' : field.type === 'number' ? '1' : undefined} /> }
-              {field.help && <small className="admin-help">{field.help}</small>}
-            </>}
-        </label>)}
-      </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {message && <p className="admin-success" role="status">{message}</p>}
-      <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Add item'}</button>
-        {editingId && <button className="button button-quiet" type="button" onClick={() => { setEditingId(null); setValues(emptyValues(resource)); }}>Cancel</button>}
-      </div>
-    </form>
-    <div className="admin-resource-list">
-      {loading ? <p className="admin-empty">Loading…</p> : rows.length === 0 && !error ? <div className="admin-empty"><strong>No {spec.title.toLowerCase()} added yet</strong><p>Use the form above to add your first item.</p></div> :
-        rows.map((row) => <article className="admin-resource-item" key={row.id}><div><strong>{row.title}</strong><p>{row.summary}</p></div><div className="admin-project-actions"><button className="visibility-control" onClick={() => edit(row)}>Edit</button><button className="visibility-control danger-control" onClick={() => void remove(row)}>Delete</button></div></article>)}
+    <div className="admin-section-heading">
+      <div><p className="eyebrow">PORTFOLIO CONTENT</p><h2>{spec.title}</h2><p className="admin-section-note">{spec.description}</p></div>
+      <button className="button button-primary" type="button" onClick={startNew}>Add {spec.title.toLowerCase().replace(/s$/, '')}</button>
     </div>
+    {error && !editorOpen && <p className="form-error" role="alert">{error}</p>}
+    {message && <p className="admin-success" role="status">{message}</p>}
+    {loading ? <p className="admin-empty">Loading {spec.title.toLowerCase()}…</p> : rows.length === 0 && !error
+      ? <div className="admin-empty"><strong>No {spec.title.toLowerCase()} added yet</strong><p>Add your first item to get started.</p></div>
+      : rows.length > 0 && <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+        <thead><tr><th>Item</th><th>Details</th><th>Actions</th></tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.id}>
+          <td><strong>{row.title}</strong></td><td>{row.summary}</td>
+          <td><div className="admin-project-actions"><button className="visibility-control" type="button" onClick={() => edit(row)}>Edit</button><button className="visibility-control danger-control" type="button" onClick={() => void remove(row)}>Delete</button></div></td>
+        </tr>)}</tbody>
+      </table></div>}
+    <AdminDrawer open={editorOpen} title={editingId ? `Edit ${spec.title.toLowerCase().replace(/s$/, '')}` : `Add ${spec.title.toLowerCase().replace(/s$/, '')}`} description={spec.description} onClose={() => setEditorOpen(false)}>
+      <form className="admin-section-form" onSubmit={(event) => void save(event)}>
+        <div className="admin-resource-fields">
+          {spec.fields.map((field) => <label className={field.type === 'checkbox' ? 'admin-checkbox-field' : ''} key={field.key}>
+            {field.type === 'checkbox'
+              ? <><input type="checkbox" checked={checked(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.checked }))} /><span>{field.label}</span></>
+              : <><span>{field.label}</span>
+                {field.type === 'textarea' || field.type === 'lines'
+                  ? <textarea value={text(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} required={field.required} rows={field.type === 'lines' ? 4 : 3} />
+                  : <input type={field.type} value={text(values, field.key)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} required={field.required} min={field.type === 'number' ? '0' : undefined} step={field.key === 'years' ? '0.1' : field.type === 'number' ? '1' : undefined} /> }
+                {field.help && <small className="admin-help">{field.help}</small>}
+              </>}
+          </label>)}
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-form-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Add item'}</button>
+          <button className="button button-quiet" type="button" onClick={() => setEditorOpen(false)}>Cancel</button>
+        </div>
+      </form>
+    </AdminDrawer>
   </section>;
 }

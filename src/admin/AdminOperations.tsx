@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadAdminAsset } from './media';
+import { AdminDrawer } from './AdminDrawer';
 
 type Summary = { projects: number; inquiries: number; visits: number; experiences: number };
 type InquiryStatus = 'new' | 'replied' | 'interview' | 'closed';
@@ -79,6 +80,7 @@ export function AdminInquiries() {
   const [rows, setRows] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -104,32 +106,42 @@ export function AdminInquiries() {
     }).eq('id', row.id);
     setBusyId(null);
     if (saveError) setError(saveError.message);
+    else setSelectedId(null);
   }
+
+  const selected = rows.find((row) => row.id === selectedId);
 
   return <section className="admin-operations">
     <div className="admin-section-intro"><p className="eyebrow">CONTACT PIPELINE</p><h2>Inquiries</h2><p>Private messages are visible only to the authenticated administrator.</p></div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {loading ? <p className="admin-empty">Loading inquiries…</p> : rows.length === 0 ? <div className="admin-empty"><strong>No inquiries yet</strong><p>New contact form submissions will appear here.</p></div> :
-      <div className="admin-inquiry-list">{rows.map((row) => <article className="admin-inquiry-card" key={row.id}>
-        <div className="admin-inquiry-content">
-          <div className="admin-inquiry-heading"><div><strong>{row.name}</strong><a href={`mailto:${row.email}`}>{row.email}</a></div><time>{new Date(row.created_at).toLocaleDateString()}</time></div>
-          <p className="admin-inquiry-message">{row.message}</p>
-          {(row.persona_slug || row.campaign) && <div className="admin-inquiry-meta">{row.persona_slug && <span>Persona: {row.persona_slug}</span>}{row.campaign && <span>Campaign: {row.campaign}</span>}</div>}
+      <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+        <thead><tr><th>From</th><th>Message</th><th>Received</th><th>Status</th><th>Follow-up</th><th>Action</th></tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.id}>
+          <td><strong>{row.name}</strong><small>{row.email}</small></td>
+          <td className="admin-inquiry-preview">{row.message}</td>
+          <td>{new Date(row.created_at).toLocaleDateString()}</td><td>{row.status}</td><td>{row.follow_up_on || '—'}</td>
+          <td><button className="visibility-control" type="button" onClick={() => setSelectedId(row.id)}>Review</button></td>
+        </tr>)}</tbody>
+      </table></div>}
+    <AdminDrawer open={Boolean(selected)} title={selected?.name ?? 'Review inquiry'} description={selected?.email ?? ''} onClose={() => setSelectedId(null)}>
+      {selected && <div className="admin-inquiry-editor">
+        <div className="admin-inquiry-message">{selected.message}</div>
+        {(selected.persona_slug || selected.campaign) && <div className="admin-inquiry-meta">{selected.persona_slug && <span>Persona: {selected.persona_slug}</span>}{selected.campaign && <span>Campaign: {selected.campaign}</span>}</div>}
+        <div className="admin-inquiry-controls">
+          <label>Status<select value={selected.status} onChange={(event) => {
+            const status = event.target.value;
+            if (status === 'new' || status === 'replied' || status === 'interview' || status === 'closed') {
+              setRows((current) => current.map((item) => item.id === selected.id ? { ...item, status } : item));
+            }
+          }}><option value="new">New</option><option value="replied">Replied</option><option value="interview">Interview</option><option value="closed">Closed</option></select></label>
+          <label>Follow-up<input type="date" value={selected.follow_up_on ?? ''} onChange={(event) => setRows((current) => current.map((item) => item.id === selected.id ? { ...item, follow_up_on: event.target.value || null } : item))} /></label>
+          <label className="admin-inquiry-notes">Private notes<textarea value={selected.notes ?? ''} rows={5} onChange={(event) => setRows((current) => current.map((item) => item.id === selected.id ? { ...item, notes: event.target.value || null } : item))} /></label>
         </div>
-        <div className="admin-inquiry-manage">
-          <div className="admin-inquiry-controls">
-            <label>Status<select value={row.status} onChange={(event) => {
-              const status = event.target.value;
-              if (status === 'new' || status === 'replied' || status === 'interview' || status === 'closed') {
-                setRows((current) => current.map((item) => item.id === row.id ? { ...item, status } : item));
-              }
-            }}><option value="new">New</option><option value="replied">Replied</option><option value="interview">Interview</option><option value="closed">Closed</option></select></label>
-            <label>Follow-up<input type="date" value={row.follow_up_on ?? ''} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, follow_up_on: event.target.value || null } : item))} /></label>
-            <label className="admin-inquiry-notes">Private notes<textarea value={row.notes ?? ''} rows={3} onChange={(event) => setRows((current) => current.map((item) => item.id === row.id ? { ...item, notes: event.target.value || null } : item))} /></label>
-          </div>
-          <button className="button button-quiet" disabled={busyId === row.id} onClick={() => void save(row)}>{busyId === row.id ? 'Saving…' : 'Save inquiry'}</button>
-        </div>
-      </article>)}</div>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-form-actions"><button className="button button-primary" type="button" disabled={busyId === selected.id} onClick={() => void save(selected)}>{busyId === selected.id ? 'Saving…' : 'Save inquiry'}</button></div>
+      </div>}
+    </AdminDrawer>
   </section>;
 }
 

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { safeHttpUrl } from '../lib/utils';
 import { uploadAdminAsset } from './media';
 import { ImageDropzone } from './ImageDropzone';
+import { AdminDrawer } from './AdminDrawer';
 
 type CustomLinkDraft = { label: string; url: string };
 
@@ -48,11 +49,12 @@ const emptyDraft: ProfileDraft = {
   custom_links: [],
 };
 
-export function ProfileSection({ userId }: { userId: string }) {
+export function ProfileSection({ userId, onNameChange }: { userId: string; onNameChange: (name: string) => void }) {
   const [draft, setDraft] = useState<ProfileDraft>(emptyDraft);
   const [homepagePersonaLabel, setHomepagePersonaLabel] = useState('');
   const [homepagePersonaWarning, setHomepagePersonaWarning] = useState('');
   const [loading, setLoading] = useState(true);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<'avatar' | 'og' | null>(null);
   const [message, setMessage] = useState('');
@@ -179,6 +181,7 @@ export function ProfileSection({ userId }: { userId: string }) {
       setError(saveError.message);
       return;
     }
+    onNameChange(draft.full_name.trim());
     if (draft.homepage_persona_id) {
       const { data: savedPersona, error: personaSaveError } = await supabase
         .from('personas')
@@ -198,12 +201,27 @@ export function ProfileSection({ userId }: { userId: string }) {
     }
     setBusy(false);
     setMessage(draft.homepage_persona_id ? 'Profile settings and homepage copy saved.' : 'Profile settings saved.');
+    setEditorOpen(false);
   }
 
   if (loading) return <p className="admin-empty">Loading profile settings…</p>;
 
-  return <form className="admin-section-form" onSubmit={(event) => void save(event)}>
-    <div className="admin-section-intro"><p className="eyebrow">YOUR PUBLIC IDENTITY</p><h2>Profile &amp; site settings</h2><p>These details appear across your portfolio and résumé.</p></div>
+  return <section className="admin-operations">
+    <div className="admin-section-heading">
+      <div><p className="eyebrow">YOUR PUBLIC IDENTITY</p><h2>Profile &amp; site settings</h2><p className="admin-section-note">These details appear across your portfolio and résumé.</p></div>
+      <button className="button button-primary" type="button" onClick={() => setEditorOpen(true)}>Edit profile</button>
+    </div>
+    {error && !editorOpen && <p className="form-error" role="alert">{error}</p>}
+    {homepagePersonaWarning && <p className="admin-help">{homepagePersonaWarning}</p>}
+    {message && <p className="admin-success" role="status">{message}</p>}
+    <div className="admin-profile-summary-grid">
+      <article><span>Full name</span><strong>{draft.full_name || 'Not set'}</strong></article>
+      <article><span>Role</span><strong>{draft.role_title || 'Not set'}</strong></article>
+      <article><span>Location</span><strong>{draft.location || 'Not set'}</strong></article>
+      <article><span>Contact</span><strong>{draft.email || 'Not set'}</strong></article>
+    </div>
+    <AdminDrawer open={editorOpen} title="Edit profile and site settings" description="Update your public identity, homepage copy, media, links, and search appearance." onClose={() => setEditorOpen(false)} wide>
+    <form className="admin-section-form" onSubmit={(event) => void save(event)}>
     <div className="admin-profile-grid">
       <label>Full name<input value={draft.full_name} onChange={(event) => update('full_name', event.target.value)} required maxLength={120} /></label>
       <label>Role on identity card<input value={draft.role_title} onChange={(event) => update('role_title', event.target.value)} maxLength={200} /></label>
@@ -258,7 +276,8 @@ export function ProfileSection({ userId }: { userId: string }) {
       <label className="admin-span-all">SEO description<textarea value={draft.seo_description} onChange={(event) => update('seo_description', event.target.value)} maxLength={180} rows={3} /></label>
     </div></fieldset>
     {error && <p className="form-error" role="alert">{error}</p>}
-    {message && <p className="admin-success" role="status">{message}</p>}
-    <div className="admin-form-actions"><button className="button button-primary" disabled={busy || uploading !== null}>{busy ? 'Saving…' : 'Save profile settings'}</button></div>
-  </form>;
+    <div className="admin-form-actions"><button className="button button-primary" disabled={busy || uploading !== null}>{busy ? 'Saving…' : 'Save profile settings'}</button><button className="button button-quiet" type="button" onClick={() => setEditorOpen(false)}>Cancel</button></div>
+    </form>
+    </AdminDrawer>
+  </section>;
 }

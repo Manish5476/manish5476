@@ -7,6 +7,7 @@ import { isValidProjectSlug, slugifyProjectTitle } from './project-form';
 import { uploadAdminAsset } from './media';
 import { ImageDropzone } from './ImageDropzone';
 import { MarkdownEditor } from './MarkdownEditor';
+import { AdminDrawer } from './AdminDrawer';
 
 type BlogPostRow = Database['public']['Tables']['blog_posts']['Row'];
 type BlogPostDraft = {
@@ -65,6 +66,7 @@ export function BlogSection({ userId }: { userId: string }) {
   const [posts, setPosts] = useState<BlogPostRow[]>([]);
   const [draft, setDraft] = useState<BlogPostDraft>(newDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [slugEdited, setSlugEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -99,6 +101,7 @@ export function BlogSection({ userId }: { userId: string }) {
     setSlugEdited(false);
     setError('');
     setMessage('');
+    setEditorOpen(true);
   }
 
   function edit(post: BlogPostRow) {
@@ -107,6 +110,7 @@ export function BlogSection({ userId }: { userId: string }) {
     setSlugEdited(true);
     setError('');
     setMessage('');
+    setEditorOpen(true);
   }
 
   async function uploadCover(file?: File) {
@@ -180,6 +184,7 @@ export function BlogSection({ userId }: { userId: string }) {
     setDraft(toDraft(savedPost));
     setSlugEdited(true);
     setMessage(`${statusLabel(savedPost)} saved.`);
+    setEditorOpen(false);
   }
 
   async function remove(post: BlogPostRow) {
@@ -197,12 +202,18 @@ export function BlogSection({ userId }: { userId: string }) {
   }
 
   return <section className="admin-resource-section">
-    <div className="admin-section-intro">
+    <div className="admin-section-heading">
+      <div>
       <p className="eyebrow">PUBLISH YOUR THINKING</p>
       <h2>Writing &amp; blog</h2>
-      <p>Draft articles here, add a cover image, and publish them to the homepage and their own readable article page.</p>
+      <p className="admin-section-note">Draft articles here, add a cover image, and publish them to the homepage and their own readable article page.</p>
       <p className="admin-help">Requires the <code>002_blog_posts.sql</code> migration in your Supabase SQL Editor.</p>
+      </div>
+      <button className="button button-primary" type="button" onClick={startNew}>New article</button>
     </div>
+    {error && !editorOpen && <p className="form-error" role="alert">{error}</p>}
+    {message && <p className="admin-success" role="status">{message}</p>}
+    <AdminDrawer open={editorOpen} title={editingId ? 'Edit article' : 'New article'} description="Write a draft, add a cover image, and choose whether to publish." onClose={() => setEditorOpen(false)} wide>
     <form className="admin-section-form blog-editor-form" onSubmit={(event) => void save(event)}>
       <div className="admin-section-heading">
         <div><p className="eyebrow">{editingId ? 'EDIT ARTICLE' : 'NEW ARTICLE'}</p><h3>{editingId ? draft.title || 'Untitled article' : 'Create a field note'}</h3></div>
@@ -243,22 +254,26 @@ export function BlogSection({ userId }: { userId: string }) {
       />
       <label className="blog-publish-toggle"><input type="checkbox" checked={draft.is_published} onChange={(event) => update('is_published', event.target.checked)} /> Publish this article</label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {message && <p className="admin-success" role="status">{message}</p>}
       <div className="admin-form-actions"><button className="button button-primary" disabled={busy || uploading}>{busy ? 'Saving…' : editingId ? 'Save article' : 'Create article'}</button></div>
     </form>
+    </AdminDrawer>
 
     <div className="admin-resource-list blog-post-list">
       <h3>All articles <span>{posts.length}</span></h3>
       {loading ? <p className="admin-empty">Loading articles…</p> : posts.length === 0 && !error
         ? <div className="admin-empty"><strong>No articles yet</strong><p>Your drafts and published posts will appear here.</p></div>
-        : posts.map((post) => <article className="admin-resource-item blog-post-item" key={post.id}>
-          <div><strong>{post.title}</strong><p>/{post.slug} · {statusLabel(post)} · {post.tags.slice(0, 2).join(', ') || 'No tags'}</p></div>
-          <div className="admin-project-actions">
-            {post.is_published && new Date(post.published_at).getTime() <= Date.now() && <Link className="visibility-control" to={`/blog/${post.slug}`} target="_blank">Preview</Link>}
-            <button className="visibility-control" type="button" onClick={() => edit(post)}>Edit</button>
-            <button className="visibility-control danger-control" type="button" onClick={() => void remove(post)}>Delete</button>
-          </div>
-        </article>)}
+        : <div className="admin-table-wrap"><table className="admin-table admin-crud-table">
+          <thead><tr><th>Article</th><th>Slug</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead>
+          <tbody>{posts.map((post) => <tr key={post.id}>
+            <td><strong>{post.title}</strong><small>{post.tags.slice(0, 2).join(', ') || 'No tags'}</small></td>
+            <td>/{post.slug}</td><td>{statusLabel(post)}</td><td>{new Date(post.updated_at).toLocaleDateString()}</td>
+            <td><div className="admin-project-actions">
+              {post.is_published && new Date(post.published_at).getTime() <= Date.now() && <Link className="visibility-control" to={`/blog/${post.slug}`} target="_blank">Preview</Link>}
+              <button className="visibility-control" type="button" onClick={() => edit(post)}>Edit</button>
+              <button className="visibility-control danger-control" type="button" onClick={() => void remove(post)}>Delete</button>
+            </div></td>
+          </tr>)}</tbody>
+        </table></div>}
     </div>
   </section>;
 }
