@@ -9,6 +9,8 @@ import { resolveActiveTheme, useThemeMode } from '../lib/useThemeMode';
 import { seedContent } from '../data/seed';
 import type { BlogPost, PortfolioContent, Project } from '../types';
 import { BlogPostCard } from './BlogPostCard';
+import { normalizeHeroLayout } from '../lib/heroLayouts';
+import { HeroTemplate } from './HeroTemplates';
 import { ProjectCard } from './ProjectCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
@@ -189,6 +191,7 @@ function TopNav({
         <a href="#work" className={activeSection === 'work' ? 'is-active' : undefined} onClick={scrollToAnchor}>
           Selected work
         </a>
+        <Link to="/work">All projects</Link>
         <a href="#about" className={activeSection === 'about' ? 'is-active' : undefined} onClick={scrollToAnchor}>
           About
         </a>
@@ -226,238 +229,6 @@ function TopNav({
   );
 }
 
-function IdentityCard({
-  name,
-  role,
-  availability,
-  links,
-  avatarUrl,
-}: {
-  name: string;
-  role: string;
-  availability: string;
-  links: PortfolioContent['config']['links'];
-  avatarUrl?: string | null;
-}) {
-  const [flipped, setFlipped] = useState(false);
-  const [focusedBack, setFocusedBack] = useState(false);
-  const shellRef = useRef<HTMLDivElement>(null);
-  const flipControl = useRef<HTMLButtonElement>(null);
-  const isFlipped = flipped || focusedBack;
-  const publicLinks = getPublicLinks(links);
-  const initial = name.trim().charAt(0).toUpperCase() || 'M';
-
-  const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || !shellRef.current) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    const rect = shellRef.current.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-
-    const rotateY = (px - 0.5) * 18;
-    const rotateX = (py - 0.5) * -18;
-
-    shellRef.current.classList.add('is-tilting');
-    shellRef.current.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
-    shellRef.current.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
-    shellRef.current.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-    shellRef.current.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-  }, []);
-
-  const handlePointerLeave = useCallback(() => {
-    if (!shellRef.current) return;
-    shellRef.current.classList.remove('is-tilting');
-    shellRef.current.style.setProperty('--rx', '0deg');
-    shellRef.current.style.setProperty('--ry', '0deg');
-    shellRef.current.style.setProperty('--mx', '50%');
-    shellRef.current.style.setProperty('--my', '50%');
-  }, []);
-
-  return (
-    <div
-      ref={shellRef}
-      className={`identity-shell ${isFlipped ? 'is-flipped' : ''}`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      onFocusCapture={(event) => {
-        if (event.target instanceof HTMLElement && event.target.closest('.identity-back')) {
-          setFocusedBack(true);
-        }
-      }}
-      onBlurCapture={(event) => {
-        if (event.target instanceof HTMLElement && event.target.closest('.identity-back')) {
-          const nextTarget = event.relatedTarget;
-          if (!(nextTarget instanceof HTMLElement) || !nextTarget.closest('.identity-back')) {
-            setFocusedBack(false);
-          }
-        }
-      }}
-    >
-      <div className="identity-card">
-        <div className="identity-face identity-front" aria-hidden={isFlipped}>
-          <div className="card-glass-shape" aria-hidden="true" />
-          <div className="identity-glare" aria-hidden="true" />
-          <div className="identity-top">
-            <span className="identity-chip">DIGITAL BUILDER / 001</span>
-            <span className="identity-live">
-              <i aria-hidden="true" />
-              {availability || 'OPEN TO WORK'}
-            </span>
-          </div>
-          {avatarUrl ? (
-            <img className="identity-front-photo" src={avatarUrl} alt="" />
-          ) : (
-            <div className="identity-monogram" aria-hidden="true">
-              {initial}
-              <span>.</span>
-            </div>
-          )}
-          <div className="identity-bottom">
-            <div>
-              <span className="identity-label">NAME / ROLE</span>
-              <strong>{name}</strong>
-              <span>{role.split('·')[0].trim()}</span>
-            </div>
-            <span className="identity-mark">
-              MM
-              <br />
-              26
-            </span>
-          </div>
-          <button
-            className="identity-face-trigger"
-            type="button"
-            tabIndex={isFlipped ? -1 : 0}
-            aria-label={`Flip ${name}'s identity card`}
-            onClick={(event) => {
-              setFlipped(true);
-              if (event.detail === 0) requestAnimationFrame(() => flipControl.current?.focus());
-            }}
-          />
-        </div>
-        <div className="identity-face identity-back" aria-hidden={!isFlipped}>
-          <div className="identity-glare" aria-hidden="true" />
-          <div className="identity-top">
-            <span className="identity-chip">PROFILE / 002</span>
-            <span>↗</span>
-          </div>
-          {avatarUrl ? (
-            <img className="identity-avatar" src={avatarUrl} alt={`${name} profile`} />
-          ) : (
-            <div className="contact-orbit" aria-hidden="true">
-              <span>{initial}</span>
-            </div>
-          )}
-          {publicLinks.length > 0 && (
-            <div className="identity-links">
-              <span className="identity-label">FIND ME ON THE INTERNET</span>
-              {publicLinks.map((link, index) => (
-                <a
-                  href={link.url}
-                  key={`${link.label}-${link.url}-${index}`}
-                  tabIndex={isFlipped ? 0 : -1}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {link.label} <span>↗</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-      <button
-        ref={flipControl}
-        type="button"
-        className="flip-control"
-        onClick={() => {
-          setFocusedBack(false);
-          setFlipped(!isFlipped);
-        }}
-        aria-pressed={isFlipped}
-      >
-        {isFlipped ? '↶ Back to identity' : '↻ Tilt to inspect · Tap to flip'}
-      </button>
-    </div>
-  );
-}
-
-function Hero({
-  content,
-  persona,
-  isCustomPersona,
-  campaign,
-  totalSections,
-}: {
-  content: PortfolioContent;
-  persona: ReturnType<typeof resolvePersona>;
-  isCustomPersona: boolean;
-  campaign: string | null;
-  totalSections: number;
-}) {
-  const roles = content.config.role_title
-    .split('·')
-    .map((item) => item.trim())
-    .filter(Boolean);
-  const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
-
-  return (
-    <section className="hero section-wrap" id="top">
-      <div className="hero-copy">
-        <div className="hero-eyebrow-row">
-          <Eyebrow>
-            INDEPENDENT ENGINEER <span className="eyebrow-separator">/</span> PRODUCT BUILDER
-          </Eyebrow>
-          {isCustomPersona && persona?.label && (
-            <span className="persona-badge">TAILORED FOR · {persona.label.toUpperCase()}</span>
-          )}
-        </div>
-        <h1>{persona?.headline ?? 'I build software with care.'}</h1>
-        <p className="hero-lede">{persona?.subheadline ?? 'Full-stack, mobile, and cloud engineering.'}</p>
-        <p className="hero-description">
-          {persona?.bio ?? 'Building scalable applications, polished mobile experiences, and reliable cloud infrastructure.'}
-        </p>
-        <div className="hero-cta-row">
-          <a className="button button-primary" href="#work" onClick={scrollToAnchor}>
-            Explore selected work <span aria-hidden="true">↓</span>
-          </a>
-          <Link className="button button-quiet" to={resumePath}>
-            Printable résumé <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-        <div className="hero-footnote">
-          <span className="scroll-indicator" />
-          SCROLL TO EXPLORE <span>01 — {formatIndex(Math.max(1, totalSections))}</span>
-        </div>
-      </div>
-      <div className="hero-aside">
-        <div className="card-stage">
-          <div className="stage-ring stage-ring-one" aria-hidden="true" />
-          <div className="stage-ring stage-ring-two" aria-hidden="true" />
-          <IdentityCard
-            name={content.config.full_name}
-            role={content.config.role_title}
-            availability={content.config.availability}
-            links={content.config.links}
-            avatarUrl={safeHttpUrl(content.config.avatar_url)}
-          />
-          <span className="stage-note note-top">FIG. 01 — IDENTITY</span>
-          <span className="stage-note note-bottom">DESIGNED TO BUILD</span>
-        </div>
-        <div className="role-list">
-          {roles.map((role, index) => (
-            <span key={role}>
-              <b>{formatIndex(index + 1)}</b>
-              {role}
-            </span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionIndex: number }) {
   const [activeTech, setActiveTech] = useState<string>('All');
 
@@ -489,7 +260,6 @@ function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionI
   const featuredPreview = featured.slice(0, previewLimit);
   const morePreview = more.slice(0, previewLimit - featuredPreview.length);
   const visibleCount = featuredPreview.length + morePreview.length;
-  const hasMoreProjects = filteredProjects.length > visibleCount || activeTech !== 'All';
 
   return (
     <section className="section-wrap work-section" id="work" data-reveal="">
@@ -544,7 +314,7 @@ function WorkSection({ projects, sectionIndex }: { projects: Project[]; sectionI
         </div>
       )}
 
-      {hasMoreProjects && (
+      {filteredProjects.length > 0 && (
         <div className="work-view-all">
           <p>
             Showing {visibleCount} of {filteredProjects.length} {activeTech === 'All' ? 'projects' : `${activeTech} projects`}
@@ -770,11 +540,9 @@ function BlogSection({ posts, sectionIndex }: { posts: BlogPost[]; sectionIndex:
           <BlogPostCard post={post} index={index} key={post.id} />
         ))}
       </div>
-      {posts.length > 3 && (
-        <Link className="writing-archive-link" to="/blog">
-          Explore all writing <span aria-hidden="true">↗</span>
-        </Link>
-      )}
+      <Link className="writing-archive-link" to="/blog">
+        Explore all writing ({posts.length}) <span aria-hidden="true">↗</span>
+      </Link>
     </section>
   );
 }
@@ -992,7 +760,8 @@ function CommandPalette({
       { label: 'Toolkit', href: '#skills', keywords: 'skills stack', group: 'Section' },
       { label: 'Contact', href: '#contact', keywords: 'email message', group: 'Section' },
       { label: 'Printable résumé', href: `/resume/${personaSlug}`, keywords: 'cv pdf download', group: 'Page' },
-      { label: 'All projects archive', href: '/work', keywords: 'all projects list', group: 'Page' },
+      { label: 'All projects archive', href: '/work', keywords: 'all projects list filter', group: 'Page' },
+      { label: 'Writing & blog archive', href: '/blog', keywords: 'articles posts notes blog', group: 'Page' },
       ...projects.map((project) => ({
         label: project.title,
         href: `/work/${project.slug}`,
@@ -1284,12 +1053,18 @@ export function HomePage() {
         onOpenContact={notifyContactOpen}
       />
       <main id="main">
-        <Hero
+        <HeroTemplate
+          layout={normalizeHeroLayout(selectedTheme?.layout)}
           content={content}
           persona={persona}
+          projects={projects}
+          blogPosts={content.blogPosts}
           isCustomPersona={Boolean(slug)}
           campaign={campaign}
           totalSections={contactSectionIndex}
+          dark={dark}
+          onThemeToggle={toggleTheme}
+          onContactOpen={notifyContactOpen}
         />
         {orderedSections}
         <ContactSection

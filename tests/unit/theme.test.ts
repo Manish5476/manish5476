@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyTheme, contrastRatio, normalizeThemeTokens, themeTokensToJson } from '../../src/lib/theme';
+import { HERO_LAYOUTS, normalizeHeroLayout } from '../../src/lib/heroLayouts';
 
 describe('theme tokens', () => {
   it('normalizes legacy flat rows and rejects unsafe color values', () => {
@@ -65,5 +66,14 @@ describe('theme tokens', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('normalizes hero template ids and falls back to spatial', () => {
+    for (const layout of HERO_LAYOUTS) {
+      expect(normalizeHeroLayout(layout.id)).toBe(layout.id);
+    }
+    expect(HERO_LAYOUTS.map((item) => item.id)).toEqual(['spatial', 'orbital', 'agency', 'bento', 'split-card']);
+    expect(normalizeHeroLayout(undefined)).toBe('spatial');
+    expect(normalizeHeroLayout('unknown-layout')).toBe('spatial');
   });
 });

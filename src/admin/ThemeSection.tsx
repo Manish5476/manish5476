@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { contrastRatio, normalizeThemeTokens, themeTokensToJson, type Palette, type Theme, type ThemeTokens } from '../lib/theme';
+import { HERO_LAYOUTS, normalizeHeroLayout } from '../lib/heroLayouts';
 
 /* ------------------------------------------------------------------ */
 /* Types & constants                                                   */
@@ -562,16 +563,35 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
 
       {/* Step 1 */}
       <fieldset className="admin-fieldset">
-        <legend><span className="theme-step-number">1</span>Name your theme</legend>
+        <legend><span className="theme-step-number">1</span>Name your theme &amp; homepage template</legend>
         <div className="admin-profile-grid">
-          <label className="theme-label">Theme name
+          <label className="theme-label admin-span-all">Theme name
             <input required maxLength={60} placeholder="For example: Ocean Blue" value={draft.name} onChange={(event) => updateName(event.target.value)} />
           </label>
-          <label className="theme-label">Layout
-            <select value={draft.layout} onChange={(event) => setDraft((current) => ({ ...current, layout: event.target.value }))}>
-              <option value="spatial">Spatial studio</option>
-            </select>
-          </label>
+        </div>
+        <div className="theme-layout-picker" role="radiogroup" aria-label="Homepage hero template">
+          {HERO_LAYOUTS.map((option) => {
+            const active = normalizeHeroLayout(draft.layout) === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`theme-layout-card${active ? ' is-active' : ''}`}
+                onClick={() => {
+                  setDraft((current) => ({ ...current, layout: option.id }));
+                  setMessage('');
+                }}
+              >
+                <span className={`theme-layout-wireframe is-${option.id}`} aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+                <strong>{option.name}</strong>
+                <small>{option.summary}</small>
+              </button>
+            );
+          })}
         </div>
         <p className="admin-help">
           Web address: <code>/{draft.slug || 'your-theme-name'}</code>{' '}
