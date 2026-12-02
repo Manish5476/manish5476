@@ -473,6 +473,10 @@ export function ThemeSection({ themes: initialThemes, activeId: initialActiveId,
         : saveError.message);
       return;
     }
+    if (!savedId) {
+      setError('Theme was saved, but its database ID could not be confirmed. Reload this page before editing it again.');
+      return;
+    }
     const saved: ThemeDraft = { ...draft, id: savedId, slug, name: payload.name };
     const savedTheme: Theme = {
       id: savedId,
