@@ -473,11 +473,23 @@ export function ThemeSection({ themes: initialThemes, activeId: initialActiveId,
         : saveError.message);
       return;
     }
-    const saved = { ...draft, id: savedId, slug, name: payload.name };
+    const saved: ThemeDraft = { ...draft, id: savedId, slug, name: payload.name };
+    const savedTheme: Theme = {
+      id: savedId,
+      name: saved.name,
+      slug: saved.slug,
+      layout: saved.layout,
+      tokens: saved.tokens,
+    };
+    const nextThemes = savedId && savedId !== draft.id
+      ? [...themes, savedTheme]
+      : themes.map((theme) => theme.id === savedId ? savedTheme : theme);
+
+    setThemes(nextThemes);
+    onThemesChangeRef.current?.(nextThemes, activeId);
     setDraft(saved);
     setSavedJson(snapshot(saved));
     setMessage('Theme saved. Reload the public site to see the updated colors.');
-    await refresh();
   }
 
   async function activate(themeId: string) {
