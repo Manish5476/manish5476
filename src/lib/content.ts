@@ -4,6 +4,8 @@ import type { BlogPost, PortfolioContent, Project } from '../types';
 import { supabase } from './supabase';
 import { normalizeThemeTokens } from './theme';
 
+let contentLoadPromise: Promise<PortfolioContent> | null = null;
+
 const projectFields =
   'id,slug,title,tagline,kind,tier,status,role,category,year,team_size,users_count,tech_stack,metrics,cover_url,gallery_urls,case_study_md,architecture_md,retrospective_md,live_url,repo_url,is_visible,sort_order';
 
@@ -53,7 +55,7 @@ function parseExperienceOverrides(value: unknown): NonNullable<PortfolioContent[
   return overrides;
 }
 
-export async function loadContent(): Promise<PortfolioContent> {
+async function loadContentOnce(): Promise<PortfolioContent> {
   let snapshot = emptyContent;
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}content.json`);
@@ -179,4 +181,13 @@ export async function loadContent(): Promise<PortfolioContent> {
     testimonials: testimonialsResult.data ?? [],
     blogPosts,
   };
+}
+
+export function loadContent(): Promise<PortfolioContent> {
+  if (!contentLoadPromise) {
+    contentLoadPromise = loadContentOnce().finally(() => {
+      contentLoadPromise = null;
+    });
+  }
+  return contentLoadPromise;
 }

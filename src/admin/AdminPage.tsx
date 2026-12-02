@@ -326,17 +326,21 @@ export function Component() {
     let active = true;
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (sessionError) setError(sessionError.message);
-      if (active) setUser(data.session?.user ?? null);
+      if (active) setUser((current) => current?.id === data.session?.user?.id ? current : data.session?.user ?? null);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser((current) => current?.id === session?.user?.id ? current : session?.user ?? null);
+    });
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
   }, []);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (!supabase || !user) return;
+    if (!supabase || !userId) return;
     let active = true;
     Promise.all([
       supabase.from('site_config').select('full_name,active_theme_id').eq('id', 1).maybeSingle(),
@@ -368,7 +372,7 @@ export function Component() {
         setProjectsLoading(false);
       });
     return () => { active = false; };
-  }, [user]);
+  }, [userId]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -650,7 +654,7 @@ export function Component() {
           {activeSection === 'certifications' && <AdminResourceSection resource="certifications" />}
           {activeSection === 'testimonials' && <AdminResourceSection resource="testimonials" />}
           {activeSection === 'personas' && <PersonaSection />}
-          {activeSection === 'themes' && <ThemeSection onThemesChange={handleThemesChange} />}
+          {activeSection === 'themes' && <ThemeSection themes={themes} activeId={activeThemeId ?? ''} onThemesChange={handleThemesChange} />}
           {activeSection === 'jd-matcher' && <JDMatcherSection onCreated={() => setActiveSection('personas')} />}
           {activeSection === 'revisions' && <RevisionHistorySection />}
           {activeSection === 'media-backups' && <MediaBackupSection userId={user.id} />}

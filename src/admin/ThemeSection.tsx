@@ -255,7 +255,11 @@ function Preview({ palette }: { palette: Palette }) {
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
-export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: Theme[], activeId: string) => void }) {
+export function ThemeSection({ themes: initialThemes, activeId: initialActiveId, onThemesChange }: {
+  themes?: Theme[];
+  activeId?: string;
+  onThemesChange?: (themes: Theme[], activeId: string) => void;
+}) {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [activeId, setActiveId] = useState('');
   const [draft, setDraft] = useState<ThemeDraft>(newTheme);
@@ -269,6 +273,7 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const firstLoad = useRef(true);
+  const refreshInFlight = useRef(false);
   const onThemesChangeRef = useRef(onThemesChange);
   useEffect(() => {
     onThemesChangeRef.current = onThemesChange;
@@ -291,29 +296,56 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
       setLoading(false);
       return;
     }
+    if (refreshInFlight.current) return;
+
+    refreshInFlight.current = true;
     setLoading(true);
-    const [themeResult, configResult] = await Promise.all([
-      supabase.from('themes').select('*').order('name'),
-      supabase.from('site_config').select('active_theme_id').eq('id', 1).maybeSingle(),
-    ]);
-    if (themeResult.error || configResult.error) {
-      setError(themeResult.error?.message ?? configResult.error?.message ?? 'Unable to load theme settings.');
+    try {
+      const [themeResult, configResult] = await Promise.all([
+        supabase.from('themes').select('*').order('name'),
+        supabase.from('site_config').select('active_theme_id').eq('id', 1).maybeSingle(),
+      ]);
+      if (themeResult.error || configResult.error) {
+        setError(themeResult.error?.message ?? configResult.error?.message ?? 'Unable to load theme settings.');
+        return;
+      }
+      const loaded = (themeResult.data ?? []).map((row) => withNormalizedTokens({
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        layout: row.layout,
+        tokens: normalizeThemeTokens(row.tokens),
+      }));
+      const nextActiveId = configResult.data?.active_theme_id ?? '';
+      setThemes(loaded);
+      setActiveId(nextActiveId);
+      onThemesChangeRef.current?.(loaded, nextActiveId);
+      if (firstLoad.current && loaded.length) {
+        const selected = loaded.find((theme) => theme.id === nextActiveId) ?? loaded[0];
+        const initial = { ...selected };
+        setDraft(initial);
+        setSavedJson(snapshot(initial));
+        setSlugTouched(true);
+        firstLoad.current = false;
+      }
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load theme settings.');
+    } finally {
+      refreshInFlight.current = false;
       setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialThemes === undefined) {
+      void refresh();
       return;
     }
-    const loaded = (themeResult.data ?? []).map((row) => withNormalizedTokens({
-      id: row.id,
-      name: row.name,
-      slug: row.slug,
-      layout: row.layout,
-      tokens: normalizeThemeTokens(row.tokens),
-    }));
-    const nextActiveId = configResult.data?.active_theme_id ?? '';
+    const loaded = initialThemes.map(withNormalizedTokens);
     setThemes(loaded);
-    setActiveId(nextActiveId);
-    onThemesChangeRef.current?.(loaded, nextActiveId);
+    setActiveId(initialActiveId ?? '');
     if (firstLoad.current && loaded.length) {
-      const selected = loaded.find((theme) => theme.id === nextActiveId) ?? loaded[0];
+      const selected = loaded.find((theme) => theme.id === initialActiveId) ?? loaded[0];
       const initial = { ...selected };
       setDraft(initial);
       setSavedJson(snapshot(initial));
@@ -321,9 +353,7 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
       firstLoad.current = false;
     }
     setLoading(false);
-  }, []);
-
-  useEffect(() => { void refresh(); }, [refresh]);
+  }, [initialThemes, initialActiveId, refresh]);
 
   function confirmDiscard() {
     return !dirty || window.confirm('You have unsaved changes. Discard them?');
