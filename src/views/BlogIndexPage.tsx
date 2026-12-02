@@ -27,7 +27,6 @@ export function BlogIndexPage() {
   const activeTheme = resolveActiveTheme(content);
   const cardStyle = normalizeCardStyle(activeTheme?.tokens.cardStyle);
   const [dark, toggleTheme] = useThemeMode(activeTheme?.tokens);
-  const cardStyle = normalizeCardStyle(resolveActiveTheme(content)?.tokens.cardStyle);
 
   useEffect(() => {
     let active = true;

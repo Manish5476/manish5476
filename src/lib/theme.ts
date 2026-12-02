@@ -1,5 +1,5 @@
 import type { Json } from './database.types';
-import { normalizeCardStyle, type CardStyleId } from './cardLayouts';
+import { normalizeCardStyle, type CardStyleId } from './cardLayouts.ts';
 
 export type Palette = {
   bg: string;

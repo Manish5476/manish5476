@@ -1336,6 +1336,39 @@ button.admin-stat-card:hover { transform: translateY(-2px); border-color: var(--
 .project-tech li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-solid) 60%, transparent); color: var(--ink-2); font: 11px var(--mono); letter-spacing: .03em; }
 .project-tech .project-tech-more { border-style: dashed; color: var(--ink-3); }
 
+/* ---------- Editorial project cards ---------- */
+.project-archive-grid .sc-card-editorial {
+  min-height: 520px;
+  border-radius: 16px;
+  gap: 12px;
+  padding: 10px;
+}
+.project-archive-grid .sc-card-editorial > .sc-ed-img,
+.project-archive-grid .sc-card-editorial > .sc-media-studio {
+  height: 230px;
+  min-height: 230px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+}
+.project-archive-grid .sc-ed-header,
+.project-archive-grid .sc-ed-content,
+.project-archive-grid .sc-footer { padding-inline: 8px; }
+.project-archive-grid .sc-ed-header h3 { margin-top: 4px; font-size: 24px; }
+.project-archive-grid .sc-desc { min-height: 43px; }
+.project-archive-grid .sc-footer {
+  margin-top: auto;
+  padding: 12px 8px 2px;
+  background: transparent;
+}
+.project-archive-grid .sc-cta-pill { background: var(--ink); color: var(--surface-solid); }
+.project-archive-grid .sc-card-editorial:has(a.sc-primary-link:hover) .sc-cta-pill { background: var(--accent); color: var(--accent-ink); }
+
+@media (max-width: 860px) {
+  .project-archive-grid .sc-card-editorial { min-height: 0; }
+  .project-archive-grid .sc-card-editorial > .sc-ed-img,
+  .project-archive-grid .sc-card-editorial > .sc-media-studio { height: 210px; min-height: 210px; }
+}
+
 /* ---------- Blog card ---------- */
 .blog-card-link:focus-visible { outline-offset: -3px; }
 .blog-card-copy h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

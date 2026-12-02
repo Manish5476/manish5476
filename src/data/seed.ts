@@ -1,5 +1,5 @@
 import type { PortfolioContent } from '../types';
-import { normalizeThemeTokens } from '../lib/theme';
+import { normalizeThemeTokens } from '../lib/theme.ts';
 
 const defaultTokens = normalizeThemeTokens({});
 

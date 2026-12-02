@@ -227,41 +227,41 @@ export function ShowcaseCard({
     );
   }
 
-  // Default: 'editorial' (framed top cover + crisp typography + bottom stats & pill CTA)
+  // Default: editorial cover, clear hierarchy, and compact proof footer.
   return (
     <article className={`sc-card sc-card-editorial ${toneClass} ${hasCoverClass}`} data-card-style="editorial">
       {coverUrl ? (
-        <img className="sc-ed-cover" src={coverUrl} alt={coverAlt} loading="lazy" />
+        <img className="sc-ed-img" src={coverUrl} alt={coverAlt} loading="lazy" />
       ) : (
-        <div className="sc-ed-cover sc-ed-fallback" aria-hidden="true">
-          <div className="sc-ed-fallback-meta">
-            {kicker && <span className="sc-studio-kicker">{kicker}</span>}
-            <span className="sc-studio-badge">{badgeText}</span>
-          </div>
-          <strong className="sc-ed-fallback-title">{title}</strong>
+        <div className="sc-media-studio" aria-hidden="true">
+          {kicker && <span className="sc-media-kicker">{kicker}</span>}
+          <strong className="sc-media-title">{title}</strong>
         </div>
       )}
 
-      <div className="sc-ed-body">
-        <div className="sc-ed-meta-row">
-          <span className="sc-ed-kicker">{kicker || badgeText}</span>
+      <div className="sc-ed-header">
+        <div className="sc-ed-meta">
+          <span className="sc-ed-kicker"><i aria-hidden="true" />{kicker || badgeText}</span>
           {pill && <span className="sc-ed-pill">{pill}</span>}
         </div>
-        <h3 className="sc-title">
+        <h3>
           <Link className="sc-primary-link" to={href}>{title}</Link>
         </h3>
         {subtitle && <p className="sc-subtitle">{subtitle}</p>}
+      </div>
+
+      <div className="sc-ed-content">
         {description && <p className="sc-desc">{description}</p>}
         {visibleTags.length > 0 && (
           <ul className="sc-tags" aria-label="Tags">
             {visibleTags.map((tag) => <li key={tag}>{tag}</li>)}
-            {extraTagCount > 0 && <li className="sc-tags-more">+{extraTagCount}</li>}
+            {extraTagCount > 0 && <li>+{extraTagCount}</li>}
           </ul>
         )}
       </div>
 
-      <footer className="sc-ed-footer">
-        <div className="sc-ed-stats">
+      <footer className="sc-footer">
+        <div className="sc-footer-stats">
           {cleanStats.slice(0, 3).map((stat) => (
             <div className="sc-stat-cell" key={`${stat.label}-${stat.value}`}>
               <strong>{stat.value}</strong>
@@ -269,10 +269,10 @@ export function ShowcaseCard({
             </div>
           ))}
         </div>
-        <div className="sc-ed-actions">
+        <div className="sc-footer-actions">
           {externalHref && (
             <a
-              className="sc-ext-btn"
+              className="sc-ext-pill"
               href={externalHref}
               target="_blank"
               rel="noreferrer"
@@ -281,7 +281,7 @@ export function ShowcaseCard({
               Live ↗
             </a>
           )}
-          <span className="sc-pill-cta">{ctaLabel}</span>
+          <span className="sc-cta-pill">{ctaLabel}</span>
         </div>
       </footer>
     </article>
