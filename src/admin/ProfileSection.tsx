@@ -25,6 +25,7 @@ type ProfileDraft = {
   github: string;
   linkedin: string;
   x: string;
+  leetcode: string;
   custom_links: CustomLinkDraft[];
 };
 
@@ -46,6 +47,7 @@ const emptyDraft: ProfileDraft = {
   github: '',
   linkedin: '',
   x: '',
+  leetcode: '',
   custom_links: [],
 };
 
@@ -101,6 +103,7 @@ export function ProfileSection({ userId, onNameChange }: { userId: string; onNam
           github: typeof links.github === 'string' ? links.github : '',
           linkedin: typeof links.linkedin === 'string' ? links.linkedin : '',
           x: typeof links.x === 'string' ? links.x : '',
+          leetcode: typeof links.leetcode === 'string' ? links.leetcode : '',
           custom_links: Array.isArray(links.custom) ? links.custom.flatMap((item) => {
             if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
             const { label, url } = item as Record<string, unknown>;
@@ -171,6 +174,7 @@ export function ProfileSection({ userId, onNameChange }: { userId: string; onNam
         ...(draft.github.trim() ? { github: draft.github.trim() } : {}),
         ...(draft.linkedin.trim() ? { linkedin: draft.linkedin.trim() } : {}),
         ...(draft.x.trim() ? { x: draft.x.trim() } : {}),
+        ...(draft.leetcode.trim() ? { leetcode: draft.leetcode.trim() } : {}),
         ...(draft.custom_links.length ? {
           custom: draft.custom_links.map((link) => ({ label: link.label.trim(), url: link.url.trim() })),
         } : {}),
@@ -259,6 +263,7 @@ export function ProfileSection({ userId, onNameChange }: { userId: string; onNam
       <label>GitHub<input type="url" value={draft.github} onChange={(event) => update('github', event.target.value)} placeholder="https://github.com/username" /></label>
       <label>LinkedIn<input type="url" value={draft.linkedin} onChange={(event) => update('linkedin', event.target.value)} placeholder="https://linkedin.com/in/…" /></label>
       <label>X / Twitter<input type="url" value={draft.x} onChange={(event) => update('x', event.target.value)} placeholder="https://x.com/username" /></label>
+      <label>LeetCode<input type="url" value={draft.leetcode} onChange={(event) => update('leetcode', event.target.value)} placeholder="https://leetcode.com/u/username" /></label>
     </div>
       <div className="admin-custom-links">
         <div><strong>Other public links</strong><p className="admin-help">Add a website, blog, YouTube, or any other HTTP(S) profile.</p></div>

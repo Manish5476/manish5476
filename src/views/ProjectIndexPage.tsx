@@ -7,6 +7,7 @@ import type { PortfolioContent, Project } from '../types';
 import { normalizeCardStyle } from '../lib/cardLayouts';
 import { ProjectCard } from './ProjectCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
+import { DirectoryLoadingSkeleton } from '../components/Skeleton';
 
 type TierFilter = 'all' | Project['tier'];
 type SortOrder = 'featured' | 'newest' | 'title';
@@ -28,7 +29,6 @@ export function ProjectIndexPage() {
   const activeTheme = resolveActiveTheme(content);
   const cardStyle = normalizeCardStyle(activeTheme?.tokens.cardStyle);
   const [dark, toggleTheme] = useThemeMode(activeTheme?.tokens);
-  const cardStyle = normalizeCardStyle(resolveActiveTheme(content)?.tokens.cardStyle);
 
   useEffect(() => {
     let active = true;
@@ -202,9 +202,7 @@ export function ProjectIndexPage() {
         )}
 
         {loading ? (
-          <div className="project-grid project-archive-grid" aria-busy="true" aria-label="Loading projects">
-            {[0, 1, 2].map((item) => <div className="blog-skeleton" key={item} />)}
-          </div>
+          <DirectoryLoadingSkeleton variant="projects" count={4} />
         ) : error ? (
           <p className="form-error" role="alert">{error}</p>
         ) : visibleProjects.length ? (

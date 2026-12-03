@@ -12,42 +12,44 @@ export function BlogPostCard({
   post,
   index,
   styleVariant = 'editorial',
+  featured = false,
 }: {
   post: BlogPost;
   index: number;
   styleVariant?: CardStyleId;
+  featured?: boolean;
 }) {
   const coverUrl = safeHttpUrl(post.cover_url);
   const date = new Date(post.published_at);
   const hasDate = !Number.isNaN(date.getTime());
   const shortDate = hasDate
-    ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
     : 'Recent';
   const readMins = estimateReadingMinutes(post.body_md);
-  const primaryTag = post.tags[0]?.trim() || 'Article';
 
   const stats: ShowcaseStat[] = [
     { label: 'Read time', value: `${readMins} min` },
     { label: 'Published', value: shortDate },
-    { label: 'Topic', value: primaryTag },
+    { label: 'Topic', value: post.tags[0] ?? 'Article' },
   ];
 
   return (
     <ShowcaseCard
+      slug={post.slug}
       styleVariant={styleVariant}
+      featured={featured}
       href={`/blog/${post.slug}`}
+      kicker={post.tags[0] ?? 'Field Note'}
+      pill={`${readMins} min read`}
       title={post.title}
       subtitle={shortDate}
-      description={post.excerpt?.trim() || undefined}
-      kicker={primaryTag}
-      pill={`${readMins} min read`}
+      description={post.excerpt ?? undefined}
       coverUrl={coverUrl}
       coverAlt={post.cover_alt || post.title}
-      ctaLabel="Read post"
-      badgeText={`NOTE ${String(index + 1).padStart(2, '0')}`}
+      index={index}
+      tags={post.tags}
       stats={stats}
-      tags={post.tags.slice(1)}
-      accentIndex={index}
+      ctaLabel="Read article"
     />
   );
 }

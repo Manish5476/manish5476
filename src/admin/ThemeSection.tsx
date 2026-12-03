@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
-import { contrastRatio, normalizeThemeTokens, themeTokensToJson, type Palette, type Theme, type ThemeTokens } from '../lib/theme';
+import {
+  contrastRatio,
+  GALLERY_SLATE_TOKENS,
+  HEX_COLOR_FIELDS,
+  normalizeThemeTokens,
+  themeTokensToJson,
+  VAN_GOGH_OCHRE_TOKENS,
+  type Palette,
+  type Theme,
+  type ThemeTokens,
+} from '../lib/theme';
 import { HERO_LAYOUTS, normalizeHeroLayout } from '../lib/heroLayouts';
 import { CARD_LAYOUTS, normalizeCardStyle } from '../lib/cardLayouts';
 
@@ -17,13 +27,26 @@ const MIN_CONTRAST = 4.5;
 
 const paletteFields: Array<{ key: PaletteKey; label: string; help: string }> = [
   { key: 'bg', label: 'Page background', help: 'The color behind everything' },
-  { key: 'surface', label: 'Card surface', help: 'Cards and boxes on the page' },
-  { key: 'surfaceSolid', label: 'Solid surface', help: 'Menus and panels that must not be see-through' },
-  { key: 'ink', label: 'Primary text', help: 'Headings and main paragraphs' },
-  { key: 'ink2', label: 'Secondary text', help: 'Subtitles and descriptions' },
-  { key: 'ink3', label: 'Muted text', help: 'Small notes, dates and labels' },
-  { key: 'accent', label: 'Accent', help: 'Links, highlights and active buttons' },
-  { key: 'accentInk', label: 'Accent text', help: 'Text written on top of the accent color' },
+  { key: 'surface', label: 'Panel surface', help: 'Toolbar and glass containers' },
+  { key: 'surfaceSolid', label: 'Solid surface', help: 'Drawers and menus that stay opaque' },
+  { key: 'ink', label: 'Primary text', help: 'Headings and main copy' },
+  { key: 'ink2', label: 'Secondary text', help: 'Subtitles and body paragraphs' },
+  { key: 'ink3', label: 'Muted text', help: 'Meta labels and helper text' },
+  { key: 'accent', label: 'Primary accent', help: 'Primary links, highlights, and CTAs' },
+  { key: 'accentInk', label: 'Accent text', help: 'Text rendered inside accent buttons' },
+  { key: 'accent2', label: 'Secondary accent', help: 'Exhibition gold / secondary highlights' },
+  { key: 'cardBg', label: 'Card background', help: 'Project and blog card fill (--card-bg)' },
+  { key: 'cardBorder', label: 'Card border', help: 'Project and blog card stroke (--card-border)' },
+  { key: 'cardRadius', label: 'Card radius', help: 'Corner roundness, e.g. 18px (--card-radius)' },
+  { key: 'cardShadow', label: 'Card shadow', help: 'Default elevation shadow (--card-shadow)' },
+  { key: 'cardShadowHover', label: 'Card hover shadow', help: 'Hover elevation shadow (--card-shadow-hover)' },
+  { key: 'mediaRatio', label: 'Media ratio', help: 'Fixed cover aspect ratio, e.g. 16 / 10 (--media-ratio)' },
+  { key: 'mediaOverlay', label: 'Media overlay', help: 'Gradient scrim over covers (--media-overlay)' },
+  { key: 'tagBg', label: 'Tag background', help: 'Chip & tag pill fill (--tag-bg)' },
+  { key: 'tagInk', label: 'Tag text', help: 'Chip & tag text color (--tag-ink)' },
+  { key: 'crumbInk', label: 'Breadcrumb ink', help: 'Breadcrumb trail text (--crumb-ink)' },
+  { key: 'skeletonBase', label: 'Skeleton base', help: 'Loading placeholder fill (--skeleton-base)' },
+  { key: 'skeletonShine', label: 'Skeleton shine', help: 'Loading shimmer highlight (--skeleton-shine)' },
 ];
 
 /**
@@ -33,19 +56,26 @@ const paletteFields: Array<{ key: PaletteKey; label: string; help: string }> = [
 const CHECKS: Array<{ label: string; fg: PaletteKey; bg: PaletteKey; min: number; required: boolean; autofix: boolean }> = [
   { label: 'Primary text on page background', fg: 'ink', bg: 'bg', min: 4.5, required: true, autofix: true },
   { label: 'Accent text on accent color', fg: 'accentInk', bg: 'accent', min: 4.5, required: true, autofix: true },
+  { label: 'Tag text on tag background', fg: 'tagInk', bg: 'tagBg', min: 4.5, required: false, autofix: true },
   { label: 'Secondary text on page background', fg: 'ink2', bg: 'bg', min: 4.5, required: false, autofix: true },
   { label: 'Muted text on page background', fg: 'ink3', bg: 'bg', min: 4.5, required: false, autofix: true },
   { label: 'Accent links on page background', fg: 'accent', bg: 'bg', min: 3, required: false, autofix: false },
 ];
 
+/** Complete curated theme presets (Gallery Slate & Van Gogh Ochre + quick swatches). */
+const EXHIBITION_PRESETS: Array<{ name: string; layout: string; tokens: ThemeTokens }> = [
+  { name: 'Gallery Slate', layout: 'orbital', tokens: GALLERY_SLATE_TOKENS },
+  { name: 'Van Gogh Ochre', layout: 'split-card', tokens: VAN_GOGH_OCHRE_TOKENS },
+];
+
 /** One-click starting points. Each one becomes full light + dark palettes automatically. */
 const PRESETS = [
-  { name: 'Teal', brand: '#128d7e' },
+  { name: 'Teal', brand: '#0f7a6d' },
   { name: 'Ocean', brand: '#2563eb' },
   { name: 'Forest', brand: '#15803d' },
-  { name: 'Sunset', brand: '#ea580c' },
-  { name: 'Grape', brand: '#7c3aed' },
-  { name: 'Rose', brand: '#e11d48' },
+  { name: 'Sunset', brand: '#c2410c' },
+  { name: 'Grape', brand: '#6d28d9' },
+  { name: 'Rose', brand: '#be123c' },
   { name: 'Graphite', brand: '#475569' },
 ];
 
@@ -143,27 +173,44 @@ function generateTokens(brand: string): ThemeTokens {
   const [h, s, l] = hexToHsl(brand);
   const tint = Math.min(s, 25);
   const darkAccent = l < 55 ? hslToHex(h, s, 62) : brand;
+  const complementaryHue = (h + 34) % 360;
   const light = fixPalette({
     ...base.light,
-    bg: hslToHex(h, tint, 97),
+    bg: hslToHex(h, tint, 96),
     surface: hslToHex(h, tint, 99),
     surfaceSolid: hslToHex(h, tint, 100),
+    cardBg: hslToHex(h, tint, 100),
+    cardBorder: hslToHex(h, Math.min(s, 18), 84),
     ink: hslToHex(h, Math.min(s, 30), 10),
-    ink2: hslToHex(h, Math.min(s, 15), 30),
-    ink3: hslToHex(h, Math.min(s, 10), 40),
+    ink2: hslToHex(h, Math.min(s, 15), 29),
+    ink3: hslToHex(h, Math.min(s, 12), 38),
     accent: brand,
     accentInk: bestInk(brand),
+    accent2: hslToHex(complementaryHue, Math.max(35, Math.min(s, 72)), 42),
+    tagBg: hslToHex(h, Math.min(s, 30), 91),
+    tagInk: hslToHex(h, Math.min(s, 45), 22),
+    crumbInk: hslToHex(h, Math.min(s, 12), 36),
+    skeletonBase: hslToHex(h, tint, 90),
+    skeletonShine: hslToHex(h, tint, 96),
   });
   const dark = fixPalette({
     ...base.dark,
     bg: hslToHex(h, tint, 8),
     surface: hslToHex(h, tint, 12),
     surfaceSolid: hslToHex(h, tint, 12),
+    cardBg: hslToHex(h, tint, 12),
+    cardBorder: hslToHex(h, Math.min(s, 16), 21),
     ink: hslToHex(h, Math.min(s, 20), 94),
-    ink2: hslToHex(h, Math.min(s, 12), 74),
-    ink3: hslToHex(h, Math.min(s, 10), 62),
+    ink2: hslToHex(h, Math.min(s, 12), 76),
+    ink3: hslToHex(h, Math.min(s, 10), 63),
     accent: darkAccent,
     accentInk: bestInk(darkAccent),
+    accent2: hslToHex(complementaryHue, Math.max(40, Math.min(s, 75)), 66),
+    tagBg: hslToHex(h, Math.min(s, 22), 18),
+    tagInk: hslToHex(h, Math.min(s, 42), 82),
+    crumbInk: hslToHex(h, Math.min(s, 10), 64),
+    skeletonBase: hslToHex(h, tint, 14),
+    skeletonShine: hslToHex(h, tint, 20),
   });
   return { ...base, light, dark };
 }
@@ -236,16 +283,48 @@ function ColorField({ label, help, value, onChange }: {
   </div>;
 }
 
+function TokenTextField({ label, help, value, onChange }: {
+  label: string;
+  help: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return <label className="theme-field theme-text-field">
+    <div className="theme-field-text">
+      <span className="theme-field-name">{label}</span>
+      <span className="theme-field-help">{help}</span>
+    </div>
+    <input
+      className="theme-token-input"
+      type="text"
+      aria-label={label}
+      value={value}
+      maxLength={140}
+      spellCheck={false}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  </label>;
+}
+
 function Preview({ palette }: { palette: Palette }) {
   return <div className="theme-preview" style={{ background: palette.bg, color: palette.ink }} aria-label="Live preview">
-    <div className="theme-preview-card" style={{ background: palette.surface }}>
+    <div
+      className="theme-preview-card"
+      style={{
+        background: palette.cardBg,
+        border: `1px solid ${palette.cardBorder}`,
+        borderRadius: palette.cardRadius,
+        boxShadow: palette.cardShadow,
+      }}
+    >
+      <small style={{ color: palette.crumbInk }}>Home / Work / Preview</small>
       <h4 style={{ color: palette.ink }}>Your portfolio headline</h4>
-      <p style={{ color: palette.ink2 }}>This is how secondary text looks on a card.</p>
-      <small style={{ color: palette.ink3 }}>Muted note · 2 min read</small>
+      <p style={{ color: palette.ink2 }}>This is how secondary text and cards render.</p>
+      <small style={{ color: palette.accent2 }}>Secondary accent highlight · 2 min read</small>
       <div className="theme-preview-actions">
         <span className="theme-preview-button" style={{ background: palette.accent, color: palette.accentInk }}>View project</span>
         <span className="theme-preview-link" style={{ color: palette.accent }}>Read case study</span>
-        <span className="theme-preview-chip" style={{ background: palette.surfaceSolid, color: palette.ink }}>React</span>
+        <span className="theme-preview-chip" style={{ background: palette.tagBg, color: palette.tagInk }}>React</span>
       </div>
     </div>
   </div>;
@@ -646,8 +725,31 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
       {/* Step 2 */}
       <fieldset className="admin-fieldset">
         <legend><span className="theme-step-number">2</span>Start from a ready-made look <span className="admin-label-note">optional</span></legend>
-        <p className="admin-help">One click builds matching light and dark colors. You can still change every color afterwards.</p>
+        <p className="admin-help">One click loads full exhibition palettes or generates light and dark colors from a single brand shade.</p>
         <div className="theme-presets">
+          {EXHIBITION_PRESETS.map((preset) => (
+            <button
+              className="theme-preset"
+              type="button"
+              key={preset.name}
+              onClick={() => {
+                setDraft((current) => ({
+                  ...current,
+                  layout: preset.layout,
+                  tokens: { ...preset.tokens, cardStyle: current.tokens.cardStyle },
+                }));
+                setMessage(`${preset.name} exhibition palette loaded. Save when ready.`);
+                setError('');
+              }}
+            >
+              <span className="theme-preset-dots" aria-hidden="true">
+                <span style={{ background: preset.tokens.light.bg }} />
+                <span style={{ background: preset.tokens.light.accent }} />
+                <span style={{ background: preset.tokens.dark.accent }} />
+              </span>
+              {preset.name}
+            </button>
+          ))}
           {PRESETS.map((preset) => {
             const t = generateTokens(preset.brand);
             return <button className="theme-preset" type="button" key={preset.name} onClick={() => applyBrand(preset.brand)}>
@@ -688,13 +790,25 @@ export function ThemeSection({ onThemesChange }: { onThemesChange?: (themes: The
 
         <div className="theme-workbench">
           <div className="theme-fields">
-            {paletteFields.map(({ key, label, help }) => <ColorField
-              key={`${mode}-${key}`}
-              label={label}
-              help={help}
-              value={draft.tokens[mode][key]}
-              onChange={(value) => updatePalette(key, value)}
-            />)}
+            {paletteFields.map(({ key, label, help }) => (
+              HEX_COLOR_FIELDS.has(key) ? (
+                <ColorField
+                  key={`${mode}-${key}`}
+                  label={label}
+                  help={help}
+                  value={draft.tokens[mode][key]}
+                  onChange={(value) => updatePalette(key, value)}
+                />
+              ) : (
+                <TokenTextField
+                  key={`${mode}-${key}`}
+                  label={label}
+                  help={help}
+                  value={draft.tokens[mode][key]}
+                  onChange={(value) => updatePalette(key, value)}
+                />
+              )
+            ))}
           </div>
 
           <aside className="theme-side">

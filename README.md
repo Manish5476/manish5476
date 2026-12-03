@@ -1,188 +1,97 @@
 <div align="center">
 
-  <!-- Unsplash Hero Image -->
-  <img
-    src="https://images.unsplash.com/photo-1610301097329-50f1eca871dc?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
-    alt="Featured Unsplash banner"
-    width="100%"
-  />
+  <a href="https://manish5476.github.io/manish5476/" target="_blank">
+    <img
+      src="./.github/assets/portfolio-preview.png"
+      alt="Manish Singh — Live Interactive Portfolio UI Preview"
+      width="100%"
+    />
+  </a>
 
-  <h1>Hi, I'm Manish 👋</h1>
+  <h1>Hi, I'm Manish Singh</h1>
 
   <p>
-    <strong>Full-Stack &amp; Mobile Developer · Cloud Architecture · AI</strong>
+    <strong>FrontEnd Developer @ SRKAY Consulting Group · Full-Stack, Mobile &amp; AI Engineer</strong>
   </p>
 
   <p>
-    Building scalable applications, polished mobile experiences,
-    and reliable cloud infrastructure.
-  </p>
-
-  <p>
-    <a href="https://linkedin.com/in/YOUR_LINKEDIN">
+    <a href="https://manish5476.github.io/manish5476/">
+      <img src="https://img.shields.io/badge/Live_Portfolio-0F7A6D?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Live Portfolio" />
+    </a>
+    <a href="https://www.linkedin.com/in/manish-singh-345a2623b">
       <img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" alt="LinkedIn" />
     </a>
-    <a href="https://twitter.com/YOUR_TWITTER">
-      <img src="https://img.shields.io/badge/X-000000?style=for-the-badge&amp;logo=x&amp;logoColor=white" alt="X" />
+    <a href="https://github.com/WonderLust-dev">
+      <img src="https://img.shields.io/badge/GitHub_Labs-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub Labs" />
     </a>
-    <a href="https://YOUR_PORTFOLIO_LINK">
-      <img src="https://img.shields.io/badge/Portfolio-2563EB?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Portfolio" />
+    <a href="mailto:msms5476@gmail.com">
+      <img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&amp;logo=gmail&amp;logoColor=white" alt="Email" />
     </a>
+  </p>
+
+  <p>
+    <sub>Click the preview above or <a href="https://manish5476.github.io/manish5476/">open the live hosted portfolio</a> to explore case studies, interactive themes, telemetry, and my résumé.</sub>
   </p>
 
 </div>
 
 ---
 
-## 🧩 About Me
+## Experience & Focus
 
-<table width="100%">
-  <tr>
-    <td colspan="2" width="65%" valign="top">
-      <h3>🚀 What I'm Building</h3>
-      <p>
-        Developing products that combine thoughtful UX, robust architecture,
-        and reliable engineering.
-      </p>
-      <ul>
-        <li><strong>TripSplit:</strong> Travel expense splitting and personal finance.</li>
-        <li><strong>Apex Infinity:</strong> Application development and engineering.</li>
-        <li><strong>Cloud:</strong> Scalable backend and infrastructure solutions.</li>
-      </ul>
-    </td>
-    <td width="35%" valign="top">
-      <h3>🎯 Current Focus</h3>
-      <p>☁️ Oracle Cloud Infrastructure</p>
-      <p>📱 React Native</p>
-      <p>🧠 AI-powered applications</p>
-      <p>🏗️ Scalable backend architecture</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>💻 Development</h3>
-      <p>TypeScript, JavaScript, React, React Native, Node.js.</p>
-    </td>
-    <td width="33%" valign="top">
-      <h3>☁️ Cloud &amp; DevOps</h3>
-      <p>Oracle Cloud, Linux, Git, deployment, and infrastructure.</p>
-    </td>
-    <td width="34%" valign="top">
-      <h3>⚡ My Approach</h3>
-      <p>Clean code, maintainable systems, automation, and practical problem-solving.</p>
-    </td>
-  </tr>
-</table>
+- **FrontEnd Developer — SRKAY Consulting Group (Surat, Dec 2023 – Present):** Building enterprise Angular, React, and TypeScript frontend modules, reusable UI architecture, interactive tables, and REST API integrations.
+- **Full-Stack & Mobile Systems:** Designing end-to-end applications across **Next.js**, **Node.js / Express**, **PostgreSQL**, **Redis**, **MongoDB**, **Supabase**, and **React Native (Expo)**.
+- **AI & Developer Tooling:** Integrating **Gemini AI API** workflows, structured prompt tooling, and interactive code/data interfaces.
 
 ---
 
-## 🛠️ Tech Stack
+## Featured Projects
 
-<table width="100%">
-  <tr>
-    <td valign="top" width="50%">
-      <h3>Languages &amp; Frameworks</h3>
-      <p>
-        <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" />
-        <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&amp;logo=javascript&amp;logoColor=black" alt="JavaScript" />
-        <img src="https://img.shields.io/badge/React-20232A?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React" />
-        <img src="https://img.shields.io/badge/React_Native-20232A?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React Native" />
-        <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js" />
-      </p>
-    </td>
-    <td valign="top" width="50%">
-      <h3>Infrastructure &amp; Tools</h3>
-      <p>
-        <img src="https://img.shields.io/badge/Oracle_Cloud-F80000?style=flat-square&amp;logo=oracle&amp;logoColor=white" alt="Oracle Cloud" />
-        <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&amp;logo=linux&amp;logoColor=black" alt="Linux" />
-        <img src="https://img.shields.io/badge/Git-F05032?style=flat-square&amp;logo=git&amp;logoColor=white" alt="Git" />
-        <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub" />
-      </p>
-    </td>
-  </tr>
-</table>
+| Project | Stack | Live |
+| :--- | :--- | :--- |
+| **TripSplit / Wakeru** | React Native, Expo, TypeScript, Socket.io, Firebase | [wakeru.net](https://wakeru.net/) |
+| **Apex Infinity ERP** | Angular, TypeScript, RxJS, PrimeNG, Express, MongoDB, Redis | [apex-infinity.vercel.app](https://apex-infinity.vercel.app/) |
+| **Excel Master** | Next.js, TypeScript, PostgreSQL, MongoDB, Tailwind CSS | [excel-master-snowy.vercel.app](https://excel-master-snowy.vercel.app/) |
+| **Portfolio Forge** | Gemini AI API, React, TypeScript, Express, Three.js, Firebase | [Repository](https://github.com/Manish5476/Portfolio-forge) |
+| **Prompts Engineering** | Prompt Engineering, JavaScript, Interactive Workbench | [Live Demo](https://wonderlust-dev.github.io/Prompts-Engineering/) |
+| **EmployeeHealth HRMS** | React, TypeScript, Recharts, Drizzle ORM, Supabase | [Live Demo](https://manish5476.github.io/EmployeeHealth/) |
 
 ---
 
-## 📊 GitHub Analytics
+## Tech Stack
 
-<div align="center">
-
-  <table width="100%">
-    <tr>
-      <td width="50%" align="center" valign="top">
-        <img
-          src="https://github-readme-stats.shion.dev/api?username=manish5476&amp;show_icons=true&amp;theme=tokyonight&amp;hide_border=true&amp;bg_color=0D1117"
-          alt="Manish's GitHub Stats"
-          width="100%"
-        />
-      </td>
-      <td width="50%" align="center" valign="top">
-        <img
-          src="https://github-readme-stats.shion.dev/api/top-langs/?username=manish5476&amp;layout=compact&amp;theme=tokyonight&amp;hide_border=true&amp;bg_color=0D1117"
-          alt="Most Used Languages"
-          width="100%"
-        />
-      </td>
-    </tr>
-  </table>
-
-</div>
-
----
-
-<div align="center">
-
-  <p><strong>Building thoughtfully. Shipping consistently. Learning continuously.</strong></p>
-
-  <sub>Thanks for visiting my profile! ⭐</sub>
-
-</div>
-<!-- <div align="center">
-
-[![Typing SVG](https://readme-typing-svg.herokuapp.com?font=Fira+Code&weight=600&size=28&pause=1000&color=2196F3&center=true&vCenter=true&width=600&lines=Hi+there,+I'm+Manish!+%F0%9F%91%8B;Full-Stack+%26+Mobile+Developer;Cloud+Architecture+%26+AI;Building+Scalable+Solutions)](https://git.io/typing-svg)
-
-<p align="center">
-  <b>Computer Science Engineering undergraduate specializing in full-stack and cross-platform mobile development.</b><br>
-  I architect scalable applications from the ground up using modern web technologies and robust cloud infrastructure.
+<p>
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Angular-DD0031?style=flat-square&amp;logo=angular&amp;logoColor=white" alt="Angular" />
+  <img src="https://img.shields.io/badge/React-20232A?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React_Native-20232A?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React Native" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express-000000?style=flat-square&amp;logo=express&amp;logoColor=white" alt="Express" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Redis-DC382D?style=flat-square&amp;logo=redis&amp;logoColor=white" alt="Redis" />
+  <img src="https://img.shields.io/badge/MongoDB-47A248?style=flat-square&amp;logo=mongodb&amp;logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&amp;logo=supabase&amp;logoColor=black" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Google_Gemini_AI-4285F4?style=flat-square&amp;logo=googlegemini&amp;logoColor=white" alt="Gemini AI" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Oracle_Cloud-F80000?style=flat-square&amp;logo=oracle&amp;logoColor=white" alt="Oracle Cloud" />
 </p>
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-%230077B5.svg?logo=linkedin&logoColor=white)](https://linkedin.com/in/YOUR_LINKEDIN) 
-[![X](https://img.shields.io/badge/X-%23000000.svg?logo=X&logoColor=white)](https://twitter.com/YOUR_TWITTER) 
-[![Portfolio](https://img.shields.io/badge/Portfolio-%234CAF50.svg?logo=web&logoColor=white)](https://YOUR_PORTFOLIO_LINK)
-
 ---
 
-</div>
-
-## 🚀 About Me
-- 🔭 Currently building **TripSplit** & **Apex Infinity**
-- ☁️ Actively engineering highly available backends on **Oracle Cloud Infrastructure (OCI)**
-- 🧠 Exploring the intersection of **Artificial Intelligence** and mobile architecture
-- ⚡ **Fun fact:** I love turning complex logic problems into clean, type-safe code.
-
-## 🛠️ Tech Stack & Tools
-
-**Languages & Frameworks:**  
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
-![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E)
-![React Native](https://img.shields.io/badge/react_native-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
-![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
-![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
-
-**Cloud, Database & Tools:**  
-![Oracle Cloud](https://img.shields.io/badge/Oracle_Cloud-F80000?style=for-the-badge&logo=oracle&logoColor=white)
-![Git](https://img.shields.io/badge/git-%23F05033.svg?style=for-the-badge&logo=git&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-
----
-
-## 📊 GitHub Analytics
+## GitHub Activity
 
 <div align="center">
-  <img src="https://github-readme-stats.shion.dev/api?username=manish5476&show_icons=true&theme=tokyonight&hide_border=true&bg_color=0D1117" alt="Manish's GitHub Stats" />
-  
-  <br><br>
-  
-  <img src="https://github-readme-stats.shion.dev/api/top-langs/?username=manish5476&layout=compact&theme=tokyonight&hide_border=true&bg_color=0D1117" alt="Top Languages" />
-</div> -->
+  <a href="https://manish5476.github.io/manish5476/">
+    <img
+      src="https://github-readme-stats.vercel.app/api?username=Manish5476&amp;show_icons=true&amp;theme=tokyonight&amp;hide_border=true&amp;bg_color=0D1117"
+      alt="Manish5476 GitHub Stats"
+    />
+  </a>
+  <a href="https://manish5476.github.io/manish5476/">
+    <img
+      src="https://github-readme-stats.vercel.app/api/top-langs/?username=Manish5476&amp;layout=compact&amp;theme=tokyonight&amp;hide_border=true&amp;bg_color=0D1117"
+      alt="Most Used Languages"
+    />
+  </a>
+</div>

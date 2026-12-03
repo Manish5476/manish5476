@@ -7,5 +7,6 @@ dist
 coverage
 src/generated/content.json
 public/content.json
+public/developer-stats.json
 *.tsbuildinfo
 .DS_Store

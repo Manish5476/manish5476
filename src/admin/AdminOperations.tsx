@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { DeveloperPulse } from '../components/DeveloperPulse';
+import type { SiteConfig } from '../types';
 import { supabase } from '../lib/supabase';
 import { uploadAdminAsset } from './media';
 import { AdminDrawer } from './AdminDrawer';
@@ -30,6 +32,7 @@ type AdminShortcut = 'projects' | 'inquiries' | 'analytics' | 'experience' | 'pr
 
 export function AdminDashboard({ onNavigate }: { onNavigate: (section: AdminShortcut) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [links, setLinks] = useState<SiteConfig['links']>({});
   const [error, setError] = useState('');
   const cards: Array<{ label: string; value: number | undefined; section: AdminShortcut }> = [
     { label: 'Projects', value: summary?.projects, section: 'projects' },
@@ -47,7 +50,8 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (section: AdminShor
       supabase.from('inquiries').select('id', { count: 'exact', head: true }),
       supabase.from('link_visits').select('id', { count: 'exact', head: true }).gte('created_at', since),
       supabase.from('experiences').select('id', { count: 'exact', head: true }),
-    ]).then(([projects, inquiries, visits, experiences]) => {
+      supabase.from('site_config').select('links').eq('id', 1).maybeSingle(),
+    ]).then(([projects, inquiries, visits, experiences, configResult]) => {
       if (!active) return;
       const failed = [projects.error, inquiries.error, visits.error, experiences.error].find(Boolean);
       if (failed) setError(failed.message);
@@ -57,6 +61,23 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (section: AdminShor
         visits: visits.count ?? 0,
         experiences: experiences.count ?? 0,
       });
+      const rawLinks = configResult.data?.links;
+      if (rawLinks && typeof rawLinks === 'object' && !Array.isArray(rawLinks)) {
+        const record = rawLinks as Record<string, unknown>;
+        setLinks({
+          github: typeof record.github === 'string' ? record.github : undefined,
+          linkedin: typeof record.linkedin === 'string' ? record.linkedin : undefined,
+          x: typeof record.x === 'string' ? record.x : undefined,
+          leetcode: typeof record.leetcode === 'string' ? record.leetcode : undefined,
+          custom: Array.isArray(record.custom)
+            ? record.custom.flatMap((item) => {
+                if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+                const { label, url } = item as Record<string, unknown>;
+                return typeof label === 'string' && typeof url === 'string' ? [{ label, url }] : [];
+              })
+            : undefined,
+        });
+      }
     });
     return () => { active = false; };
   }, []);
@@ -74,6 +95,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (section: AdminShor
       <button className="button button-quiet" onClick={() => onNavigate('resume')}>Manage résumés</button>
       <button className="button button-primary" onClick={() => onNavigate('publish')}>Publish updates</button>
     </div>
+    <DeveloperPulse links={links} variant="admin" onEditProfile={() => onNavigate('profile')} />
   </section>;
 }
 

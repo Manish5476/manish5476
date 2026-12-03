@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { loadDeveloperPulse } from '../lib/developerStats';
 import type { HeroLayoutId } from '../lib/heroLayouts';
 import { safeHttpUrl } from '../lib/utils';
-import type { BlogPost, Persona, PortfolioContent, Project } from '../types';
+import type { BlogPost, DeveloperStatsSnapshot, Persona, PortfolioContent, Project } from '../types';
 
 export type HeroProps = {
   layout: HeroLayoutId;
@@ -31,6 +32,7 @@ function getPublicLinks(links: PortfolioContent['config']['links']) {
   const entries = [
     { label: 'GitHub', url: links.github },
     { label: 'LinkedIn', url: links.linkedin },
+    { label: 'LeetCode', url: links.leetcode },
     { label: 'X', url: links.x },
     ...(links.custom ?? []),
   ];
@@ -203,9 +205,26 @@ function IdentityCard({
   );
 }
 
-function SpatialHero({ content, persona, isCustomPersona, campaign, totalSections }: HeroProps) {
+function SpatialHero({ content, persona, projects, isCustomPersona, campaign, totalSections }: HeroProps) {
   const roles = content.config.role_title.split('·').map((item) => item.trim()).filter(Boolean);
   const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
+  const currentRole = content.experiences.find((item) => item.is_current) ?? content.experiences[0];
+  const hostedCount = projects.filter((item) => Boolean(safeHttpUrl(item.live_url))).length;
+  const topTech = useMemo(() => {
+    const counts = new Map<string, number>();
+    projects.forEach((project) => {
+      project.tech_stack.forEach((tech) => {
+        const clean = tech.trim();
+        if (clean && clean !== 'HTML' && clean !== 'CSS' && clean !== 'Roff') {
+          counts.set(clean, (counts.get(clean) ?? 0) + 1);
+        }
+      });
+    });
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name]) => name);
+  }, [projects]);
 
   return (
     <section className="hero section-wrap" id="top">
@@ -225,6 +244,16 @@ function SpatialHero({ content, persona, isCustomPersona, campaign, totalSection
             <span className="persona-badge">TAILORED FOR · {persona.label.toUpperCase()}</span>
           )}
         </div>
+        {(currentRole || content.config.availability.trim()) && (
+          <div className="hero-signal-pill">
+            <i aria-hidden="true" />
+            <span>
+              {currentRole
+                ? `${currentRole.role} @ ${currentRole.company}`
+                : content.config.availability}
+            </span>
+          </div>
+        )}
         <h1>{persona?.headline || content.config.role_title || content.config.full_name}</h1>
         {persona?.subheadline && <p className="hero-lede">{persona.subheadline}</p>}
         {persona?.bio && <p className="hero-description">{persona.bio}</p>}
@@ -236,6 +265,31 @@ function SpatialHero({ content, persona, isCustomPersona, campaign, totalSection
             Printable résumé <span aria-hidden="true">↗</span>
           </Link>
         </div>
+        {(projects.length > 0 || content.skills.length > 0) && (
+          <div className="hero-proof-strip" aria-label="Portfolio highlights">
+            <div>
+              <strong>{projects.length}</strong>
+              <span>Projects</span>
+            </div>
+            <div>
+              <strong>{hostedCount}</strong>
+              <span>Live demos</span>
+            </div>
+            <div>
+              <strong>{content.skills.length}</strong>
+              <span>Verified skills</span>
+            </div>
+          </div>
+        )}
+        {topTech.length > 0 && (
+          <div className="hero-stack-row" aria-label="Core technologies">
+            {topTech.map((tech) => (
+              <Link key={tech} className="hero-stack-chip" to={`/work?tech=${encodeURIComponent(tech)}`}>
+                {tech}
+              </Link>
+            ))}
+          </div>
+        )}
         <div className="hero-footnote">
           <span className="scroll-indicator" />
           SCROLL TO EXPLORE <span>01 — {formatIndex(Math.max(1, totalSections))}</span>
@@ -653,8 +707,210 @@ function SplitCardHero({ content, persona, projects, isCustomPersona, campaign }
   );
 }
 
+function TelemetryHero({ content, persona, projects, isCustomPersona, campaign }: HeroProps) {
+  const [tab, setTab] = useState<'overview' | 'stack' | 'github'>('overview');
+  const [stats, setStats] = useState<DeveloperStatsSnapshot | null>(null);
+  const resumePath = `/resume/${persona?.slug ?? 'engineer'}${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}`;
+  const currentRole = content.experiences.find((item) => item.is_current) ?? content.experiences[0];
+  const hostedCount = projects.filter((item) => Boolean(safeHttpUrl(item.live_url))).length;
+  const flagship = projects.slice(0, 3);
+  const skillCategories = useMemo(
+    () => [...new Set(content.skills.map((skill) => skill.category ?? 'Core'))].slice(0, 4),
+    [content.skills],
+  );
+  const githubUrl = safeHttpUrl(content.config.links.github);
+
+  useEffect(() => {
+    let active = true;
+    void loadDeveloperPulse(content.config.links).then((result) => {
+      if (active) setStats(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [content.config.links]);
+
+  return (
+    <section className="hero-telemetry section-wrap" id="top">
+      <div className="telemetry-copy">
+        <div className="hero-eyebrow-row">
+          <span className="hero-signal-pill">
+            <i aria-hidden="true" />
+            <span>
+              {currentRole
+                ? `${currentRole.role} · ${currentRole.company}`
+                : content.config.availability || 'AVAILABLE'}
+            </span>
+          </span>
+          {isCustomPersona && persona?.label && (
+            <span className="persona-badge">FOR · {persona.label.toUpperCase()}</span>
+          )}
+        </div>
+        <h1>{persona?.headline || content.config.role_title || content.config.full_name}</h1>
+        {persona?.subheadline && <p className="hero-lede">{persona.subheadline}</p>}
+        {persona?.bio && <p className="hero-description">{persona.bio}</p>}
+        <div className="hero-cta-row">
+          <a className="button button-primary" href="#work" onClick={scrollToWork}>
+            Explore selected work <span aria-hidden="true">→</span>
+          </a>
+          <Link className="button button-quiet" to={resumePath}>
+            Printable résumé <span aria-hidden="true">↗</span>
+          </Link>
+          {githubUrl && (
+            <a className="button button-quiet" href={githubUrl} target="_blank" rel="noreferrer">
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+        <div className="telemetry-kpi-strip" aria-label="Engineering metrics">
+          <div>
+            <strong>{projects.length}</strong>
+            <span>Shipped items</span>
+          </div>
+          <div>
+            <strong>{hostedCount}</strong>
+            <span>Hosted live</span>
+          </div>
+          <div>
+            <strong>{content.skills.length}</strong>
+            <span>Verified tools</span>
+          </div>
+          <div>
+            <strong>{stats?.github?.totalRepos ?? projects.length}</strong>
+            <span>GitHub repos</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="telemetry-console" aria-label="Interactive engineering console">
+        <div className="telemetry-console-bar">
+          <div className="telemetry-dots" aria-hidden="true">
+            <span /><span /><span />
+          </div>
+          <span className="telemetry-prompt">
+            {(content.config.full_name || 'manish').toLowerCase().replace(/\s+/g, '')}@career-engine ~ %
+          </span>
+          <div className="telemetry-tabs" role="tablist" aria-label="Console view">
+            {([
+              ['overview', 'Overview'],
+              ['stack', 'Stack'],
+              ['github', 'GitHub'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={tab === id ? 'is-active' : undefined}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="telemetry-console-body" role="tabpanel">
+          {tab === 'overview' && (
+            <div className="telemetry-pane">
+              {currentRole && (
+                <div className="telemetry-role-card">
+                  <span className="telemetry-kicker">CURRENT ROLE</span>
+                  <strong>{currentRole.role} — {currentRole.company}</strong>
+                  <small>{[currentRole.location, currentRole.start_date ? `Since ${currentRole.start_date.slice(0, 7)}` : null].filter(Boolean).join(' · ')}</small>
+                </div>
+              )}
+              <div className="telemetry-featured-list">
+                <span className="telemetry-kicker">FEATURED BUILDS</span>
+                {flagship.map((project) => (
+                  <Link key={project.id} className="telemetry-project-row" to={`/work/${project.slug}`}>
+                    <div>
+                      <strong>{project.title}</strong>
+                      <small>{project.tech_stack.slice(0, 4).join(' · ')}</small>
+                    </div>
+                    <span>{project.live_url ? 'Live ↗' : 'Case study →'}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'stack' && (
+            <div className="telemetry-pane">
+              {skillCategories.map((category) => (
+                <div className="telemetry-skill-group" key={category}>
+                  <span className="telemetry-kicker">{category.toUpperCase()}</span>
+                  <div className="telemetry-chip-row">
+                    {content.skills
+                      .filter((skill) => (skill.category ?? 'Core') === category)
+                      .slice(0, 6)
+                      .map((skill) => (
+                        <Link key={skill.id} to={`/work?tech=${encodeURIComponent(skill.name)}`}>
+                          {skill.name}
+                        </Link>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === 'github' && (
+            <div className="telemetry-pane">
+              {stats?.github ? (
+                <>
+                  <div className="telemetry-gh-metrics">
+                    <div>
+                      <strong>{stats.github.totalRepos}</strong>
+                      <span>Repos</span>
+                    </div>
+                    <div>
+                      <strong>{stats.github.totalStars}</strong>
+                      <span>Stars</span>
+                    </div>
+                    <div>
+                      <strong>{stats.github.totalFollowers}</strong>
+                      <span>Followers</span>
+                    </div>
+                  </div>
+                  <div className="telemetry-chip-row">
+                    {stats.github.topLanguages.map((lang) => (
+                      <span key={lang.name}>{lang.name} · {lang.percent}%</span>
+                    ))}
+                  </div>
+                  <div className="telemetry-featured-list">
+                    <span className="telemetry-kicker">RECENT PUSHES</span>
+                    {stats.github.recentRepos.slice(0, 3).map((repo) => (
+                      <a key={repo.fullName} className="telemetry-project-row" href={safeHttpUrl(repo.url)} target="_blank" rel="noreferrer">
+                        <div>
+                          <strong>{repo.name}</strong>
+                          <small>{repo.language ?? 'Project'}</small>
+                        </div>
+                        <span>Repo ↗</span>
+                      </a>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="quiet-note">Loading public GitHub telemetry…</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="telemetry-console-foot">
+          <span>{content.config.location || 'India'} · {stats?.leetcode ? `LeetCode ${stats.leetcode.totalSolved} solved` : `${hostedCount} live deployments`}</span>
+          <Link to="/work">Open archive ↗</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function HeroTemplate(props: HeroProps) {
   switch (props.layout) {
+    case 'telemetry':
+      return <TelemetryHero {...props} />;
     case 'orbital':
       return <OrbitalHero {...props} />;
     case 'agency':

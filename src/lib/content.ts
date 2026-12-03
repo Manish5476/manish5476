@@ -21,7 +21,7 @@ function parseMetrics(value: Json): Project['metrics'] {
 function parseLinks(value: Json): PortfolioContent['config']['links'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const links: PortfolioContent['config']['links'] = {};
-  for (const key of ['github', 'linkedin', 'x'] as const) {
+  for (const key of ['github', 'linkedin', 'x', 'leetcode'] as const) {
     const link = value[key];
     if (typeof link === 'string') links[key] = link;
   }

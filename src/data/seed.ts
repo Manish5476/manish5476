@@ -1,9 +1,19 @@
 import type { PortfolioContent } from '../types';
-import { normalizeThemeTokens } from '../lib/theme';
+import {
+  DEFAULT_DARK_PALETTE,
+  DEFAULT_LIGHT_PALETTE,
+  GALLERY_SLATE_TOKENS,
+  VAN_GOGH_OCHRE_TOKENS,
+  type ThemeTokens,
+} from '../lib/theme.ts';
 
-const defaultTokens = normalizeThemeTokens({});
+const studioTokens: ThemeTokens = {
+  cardStyle: 'editorial',
+  light: DEFAULT_LIGHT_PALETTE,
+  dark: DEFAULT_DARK_PALETTE,
+};
 
-/** Neutral empty shell used only as a structural fallback when no data source has loaded yet. */
+/** Neutral empty state before live content loads from snapshot/Supabase, plus seeded theme definitions. */
 export const emptyContent: PortfolioContent = {
   config: {
     active_theme_id: null,
@@ -17,7 +27,9 @@ export const emptyContent: PortfolioContent = {
   },
   personas: [],
   themes: [
-    { id: 'default-theme', name: 'Default Theme', slug: 'default-theme', layout: 'spatial', tokens: defaultTokens },
+    { id: 'default-studio', name: 'Studio Light', slug: 'studio-light', layout: 'spatial', tokens: studioTokens },
+    { id: 'gallery-slate', name: 'Gallery Slate', slug: 'gallery-slate', layout: 'orbital', tokens: GALLERY_SLATE_TOKENS },
+    { id: 'van-gogh-ochre', name: 'Van Gogh Ochre', slug: 'van-gogh-ochre', layout: 'split-card', tokens: VAN_GOGH_OCHRE_TOKENS },
   ],
   projects: [],
   experiences: [],
@@ -27,5 +39,3 @@ export const emptyContent: PortfolioContent = {
   testimonials: [],
   blogPosts: [],
 };
-
-export const seedContent = emptyContent;

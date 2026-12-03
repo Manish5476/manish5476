@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { emptyContent } from '../src/data/seed.ts';
 import { normalizeThemeTokens } from '../src/lib/theme.ts';
+import { generateDeveloperStatsSnapshot } from './fetch-developer-stats.mjs';
 
 const url = process.env.VITE_SUPABASE_URL?.trim();
 const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -97,4 +98,10 @@ if (url && key) {
 
 await mkdir('public', { recursive: true });
 await writeFile('public/content.json', JSON.stringify(content, null, 2));
-console.log(`Content snapshot ready: ${content.projects.length} projects, ${content.personas.length} personas.`);
+const devStats = await generateDeveloperStatsSnapshot(content.config.links);
+console.log(
+  `Content snapshot ready: ${content.projects.length} projects, ${content.personas.length} personas` +
+    (devStats.github ? `, ${devStats.github.totalRepos} GitHub repos across ${devStats.github.accounts.length} account(s)` : '') +
+    (devStats.leetcode ? `, ${devStats.leetcode.totalSolved} LeetCode solved` : '') +
+    '.',
+);

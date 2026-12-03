@@ -116,12 +116,66 @@ export type SiteConfig = {
   location: string | null;
   email: string | null;
   availability: string;
-  links: { github?: string; linkedin?: string; x?: string; custom?: SiteLink[] };
+  links: { github?: string; linkedin?: string; x?: string; leetcode?: string; custom?: SiteLink[] };
   avatar_url?: string | null;
   calendar_url?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
   og_image_url?: string | null;
+};
+
+export type GitHubAccountSummary = {
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+  profileUrl: string;
+  publicRepos: number;
+  followers: number;
+  following: number;
+  stars: number;
+};
+
+export type GitHubRepoSummary = {
+  name: string;
+  fullName: string;
+  description: string | null;
+  language: string | null;
+  stars: number;
+  forks: number;
+  updatedAt: string;
+  url: string;
+  homepage: string | null;
+};
+
+export type GitHubLanguageShare = {
+  name: string;
+  count: number;
+  percent: number;
+};
+
+export type LeetCodeSummary = {
+  username: string;
+  profileUrl: string;
+  ranking: number | null;
+  totalSolved: number;
+  easySolved: number;
+  mediumSolved: number;
+  hardSolved: number;
+  totalQuestions: number;
+};
+
+export type DeveloperStatsSnapshot = {
+  generatedAt: string;
+  source: 'snapshot' | 'live' | 'fallback';
+  github: {
+    accounts: GitHubAccountSummary[];
+    totalRepos: number;
+    totalStars: number;
+    totalFollowers: number;
+    topLanguages: GitHubLanguageShare[];
+    recentRepos: GitHubRepoSummary[];
+  } | null;
+  leetcode: LeetCodeSummary | null;
 };
 
 export type PortfolioContent = {

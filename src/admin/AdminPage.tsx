@@ -228,6 +228,13 @@ export function Component() {
   const mobileNavRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const hadMobileNavOpen = useRef(false);
+  const [passwordDrawerOpen, setPasswordDrawerOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
   const [themes, setThemes] = useState<Theme[]>([]);
   const [activeThemeId, setActiveThemeId] = useState<string | null>(null);
   const activeTheme = useMemo(
@@ -580,6 +587,61 @@ export function Component() {
     else setUser(null);
   }
 
+  function openPasswordDrawer() {
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setPasswordSuccess('');
+    setPasswordDrawerOpen(true);
+  }
+
+  async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !user?.email) {
+      setPasswordError('An active signed-in email session is required to change your password.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setPasswordError('Choose a new password that differs from your current password.');
+      return;
+    }
+
+    setPasswordBusy(true);
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    const { error: reauthError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: currentPassword,
+    });
+    if (reauthError) {
+      setPasswordBusy(false);
+      setPasswordError('Current password is incorrect.');
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordBusy(false);
+    if (updateError) {
+      setPasswordError(updateError.message);
+      return;
+    }
+
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordSuccess('Password updated successfully.');
+  }
+
   return <main className="admin-page">
     {!supabase || !user ? <div className="admin-login-shell">
       <header className="admin-hud admin-login-hud">
@@ -636,7 +698,10 @@ export function Component() {
           <footer className="admin-account">
             <div className="admin-account-user"><span className="admin-avatar">{(siteName.trim()[0] || user.email?.[0] || 'M').toUpperCase()}</span><span className="admin-account-email">{user.email || 'Signed in'}</span></div>
             <div className="admin-account-security"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3z M9 12l2 2 4-4" /></svg><span>RLS Protected</span></div>
-            <button className="admin-signout" type="button" onClick={() => void signOut()}>Sign out <span aria-hidden="true">↗</span></button>
+            <div className="admin-account-actions">
+              <button className="admin-account-btn" type="button" onClick={openPasswordDrawer}>Update password</button>
+              <button className="admin-signout" type="button" onClick={() => void signOut()}>Sign out <span aria-hidden="true">↗</span></button>
+            </div>
           </footer>
         </aside>
         <section className="admin-main-pane" aria-label={`${activeSectionLabel} workspace`}>
@@ -816,6 +881,62 @@ export function Component() {
           </div>
         </div>
       </dialog>
+      <AdminDrawer
+        open={passwordDrawerOpen}
+        title="Account security"
+        description="Verify your current password and set a new password for this admin account."
+        onClose={() => setPasswordDrawerOpen(false)}
+      >
+        <form className="admin-form" onSubmit={(event) => void handleUpdatePassword(event)}>
+          <label>
+            Signed-in email
+            <input type="email" value={user.email ?? ''} readOnly disabled />
+          </label>
+          <label>
+            Current password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            New password
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="At least 8 characters"
+              required
+            />
+          </label>
+          <label>
+            Confirm new password
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+            />
+          </label>
+          {passwordError && <p className="form-error" role="alert">{passwordError}</p>}
+          {passwordSuccess && <p className="admin-success" role="status">{passwordSuccess}</p>}
+          <div className="admin-form-actions">
+            <button className="button button-primary" disabled={passwordBusy}>
+              {passwordBusy ? 'Updating…' : 'Update password'}
+            </button>
+            <button className="button button-quiet" type="button" onClick={() => setPasswordDrawerOpen(false)}>
+              Close
+            </button>
+          </div>
+        </form>
+      </AdminDrawer>
     </div>}
   </main>;
 }

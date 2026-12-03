@@ -7,6 +7,7 @@ import type { BlogPost, PortfolioContent } from '../types';
 import { normalizeCardStyle } from '../lib/cardLayouts';
 import { BlogPostCard } from './BlogPostCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
+import { DirectoryLoadingSkeleton } from '../components/Skeleton';
 
 type SortOrder = 'newest' | 'oldest' | 'title';
 
@@ -27,7 +28,6 @@ export function BlogIndexPage() {
   const activeTheme = resolveActiveTheme(content);
   const cardStyle = normalizeCardStyle(activeTheme?.tokens.cardStyle);
   const [dark, toggleTheme] = useThemeMode(activeTheme?.tokens);
-  const cardStyle = normalizeCardStyle(resolveActiveTheme(content)?.tokens.cardStyle);
 
   useEffect(() => {
     let active = true;
@@ -113,14 +113,7 @@ export function BlogIndexPage() {
           <p>Thoughts on engineering, product decisions, and the details behind the work.</p>
         </div>
 
-        {loading && (
-          <>
-            <p className="sr-only" role="status">Loading articles…</p>
-            <div className="blog-grid" aria-hidden="true">
-              {[0, 1, 2].map((item) => <div className="blog-skeleton" key={item} />)}
-            </div>
-          </>
-        )}
+        {loading && <DirectoryLoadingSkeleton variant="blog" count={4} featuredFirst />}
 
         {!loading && error && (
           <div className="blog-empty-state">
@@ -191,7 +184,13 @@ export function BlogIndexPage() {
               <>
                 <div className="blog-grid">
                   {visiblePosts.map((post, index) => (
-                    <BlogPostCard post={post} index={index} styleVariant={cardStyle} key={post.id} />
+                    <BlogPostCard
+                      post={post}
+                      index={index}
+                      styleVariant={cardStyle}
+                      featured={!filtering && index === 0}
+                      key={post.id}
+                    />
                   ))}
                 </div>
                 {visibleCount < filtered.length && (

@@ -15,37 +15,40 @@ export function ProjectCard({
   const status = project.status.replaceAll('_', ' ');
   const coverUrl = safeHttpUrl(project.cover_url);
   const liveUrl = safeHttpUrl(project.live_url);
-  const tech = project.tech_stack.map((item) => item.trim()).filter(Boolean);
-  const customMetrics: ShowcaseStat[] = project.metrics
+
+  const stats: ShowcaseStat[] = project.metrics
     .filter((metric) => metric.label.trim() && metric.value.trim())
-    .map((metric) => ({ label: metric.label.trim(), value: metric.value.trim() }));
+    .slice(0, 3);
 
-  const fallbackStats: ShowcaseStat[] = [
-    { label: 'Status', value: status },
-    ...(project.year ? [{ label: 'Year', value: String(project.year) }] : []),
-    ...(tech.length ? [{ label: 'Stack', value: `${tech.length} tools` }] : []),
-  ];
-
-  const stats = customMetrics.length > 0 ? customMetrics : fallbackStats;
+  if (stats.length < 3 && project.year) {
+    stats.push({ label: 'Year', value: String(project.year) });
+  }
+  if (stats.length < 3 && project.tech_stack.length > 0) {
+    stats.push({ label: 'Stack', value: `${project.tech_stack.length} tools` });
+  }
+  if (stats.length < 3) {
+    stats.push({ label: 'Status', value: status });
+  }
 
   return (
     <ShowcaseCard
+      slug={project.slug}
       styleVariant={styleVariant}
       href={`/work/${project.slug}`}
-      title={project.title}
-      subtitle={project.role?.trim() || project.category?.trim() || undefined}
-      description={project.tagline?.trim() || undefined}
-      kicker={project.category?.trim() || (project.kind === 'venture' ? 'Venture' : 'Project')}
-      pill={project.tier}
-      coverUrl={coverUrl}
-      coverAlt={coverUrl ? `${project.title} preview` : ''}
       externalHref={liveUrl}
-      externalLabel={`Open live site for ${project.title}`}
-      ctaLabel="Case study"
-      badgeText={status}
+      externalLabel="Open live site"
+      kicker={project.category ?? (project.kind === 'venture' ? 'Venture' : 'Project')}
+      pill={project.tier}
+      title={project.title}
+      subtitle={project.role ?? undefined}
+      description={project.tagline ?? undefined}
+      coverUrl={coverUrl}
+      index={index}
+      status={status}
+      statusKey={project.status}
+      tags={project.tech_stack}
       stats={stats}
-      tags={tech}
-      accentIndex={index}
+      ctaLabel="Case study"
     />
   );
 }

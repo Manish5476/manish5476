@@ -14,6 +14,8 @@ import { normalizeHeroLayout } from '../lib/heroLayouts';
 import { HeroTemplate } from './HeroTemplates';
 import { ProjectCard } from './ProjectCard';
 import { ThemeToggleButton } from './ThemeToggleButton';
+import { HomeLoadingSkeleton } from '../components/Skeleton';
+import { DeveloperPulse } from '../components/DeveloperPulse';
 
 function useContent() {
   const [content, setContent] = useState<PortfolioContent>(emptyContent);
@@ -153,6 +155,7 @@ function getPublicLinks(links: PortfolioContent['config']['links']) {
   const entries = [
     { label: 'GitHub', url: links.github },
     { label: 'LinkedIn', url: links.linkedin },
+    { label: 'LeetCode', url: links.leetcode },
     { label: 'X', url: links.x },
     ...(links.custom ?? []),
   ];
@@ -353,6 +356,13 @@ function FocusStrip({ roleTitle }: { roleTitle: string }) {
   );
 }
 
+function formatExperienceDate(raw: string | null | undefined, fallback: string): string {
+  if (!raw?.trim()) return fallback;
+  const parsed = new Date(`${raw.trim()}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return raw.trim();
+  return parsed.toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
+}
+
 function AboutSection({
   content,
   persona,
@@ -383,16 +393,27 @@ function AboutSection({
           {experiences.length > 0 ? (
             <div className="experience-list">
               {experiences.map((item) => (
-                <article key={item.id}>
+                <article key={item.id} className={item.is_current ? 'is-current-role' : undefined}>
                   <div>
                     <Eyebrow>
-                      {item.start_date ?? 'EXPERIENCE'} — {item.is_current ? 'PRESENT' : item.end_date ?? 'NOW'}
+                      {formatExperienceDate(item.start_date, 'EXPERIENCE')} —{' '}
+                      {item.is_current ? 'PRESENT' : formatExperienceDate(item.end_date, 'NOW')}
                     </Eyebrow>
-                    <h3>{item.role}</h3>
+                    <div className="experience-heading-row">
+                      <h3>{item.role}</h3>
+                      {item.is_current && <span className="experience-current-pill">CURRENT</span>}
+                    </div>
                     <span>
                       {item.company}
                       {item.location ? ` · ${item.location}` : ''}
                     </span>
+                    {item.tags.length > 0 && (
+                      <div className="experience-tags" aria-label="Role stack">
+                        {item.tags.map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <ul>
                     {item.bullets.map((bullet) => (
@@ -406,6 +427,9 @@ function AboutSection({
             <p className="quiet-note">Experience details will appear here once added in Admin.</p>
           ) : null}
         </div>
+      </div>
+      <div className="section-wrap about-telemetry-wrap">
+        <DeveloperPulse links={content.config.links} variant="public" />
       </div>
     </section>
   );
@@ -1058,16 +1082,7 @@ export function HomePage() {
       />
       <main id="main">
         {!refreshed ? (
-          <section className="section-wrap home-loading-shell" aria-busy="true" aria-label="Loading portfolio">
-            <div className="loading-skeleton-hero">
-              <div className="ui-skeleton ui-skeleton-pill" />
-              <div className="ui-skeleton ui-skeleton-title" />
-              <div className="ui-skeleton ui-skeleton-text" />
-            </div>
-            <div className="project-grid" aria-hidden="true">
-              {[0, 1].map((item) => <div className="blog-skeleton" key={item} />)}
-            </div>
-          </section>
+          <HomeLoadingSkeleton />
         ) : (
           <>
             <HeroTemplate

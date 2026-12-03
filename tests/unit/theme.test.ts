@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyTheme, contrastRatio, normalizeThemeTokens, themeTokensToJson } from '../../src/lib/theme';
+import {
+  applyTheme,
+  contrastRatio,
+  GALLERY_SLATE_TOKENS,
+  normalizeThemeTokens,
+  themeTokensToJson,
+  VAN_GOGH_OCHRE_TOKENS,
+} from '../../src/lib/theme';
 import { HERO_LAYOUTS, normalizeHeroLayout } from '../../src/lib/heroLayouts';
 import { CARD_LAYOUTS, normalizeCardStyle } from '../../src/lib/cardLayouts';
 
@@ -60,10 +67,14 @@ describe('theme tokens', () => {
       expect(root.dataset.mode).toBe('dark');
       expect(properties.get('--bg')).toBe('#000000');
       expect(properties.get('--ink')).toBe('#ffffff');
+      expect(properties.get('--card-bg')).toBe('#191c21');
+      expect(properties.get('--skeleton-base')).toBe('#1d2127');
       applyTheme(tokens, false);
       expect(root.dataset.mode).toBe('light');
       expect(properties.get('--bg')).toBe('#ffffff');
       expect(properties.get('--ink')).toBe('#000000');
+      expect(properties.get('--card-radius')).toBe('20px');
+      expect(properties.get('--media-ratio')).toBe('16 / 10');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -73,7 +84,7 @@ describe('theme tokens', () => {
     for (const layout of HERO_LAYOUTS) {
       expect(normalizeHeroLayout(layout.id)).toBe(layout.id);
     }
-    expect(HERO_LAYOUTS.map((item) => item.id)).toEqual(['spatial', 'orbital', 'agency', 'bento', 'split-card']);
+    expect(HERO_LAYOUTS.map((item) => item.id)).toEqual(['spatial', 'telemetry', 'orbital', 'agency', 'bento', 'split-card']);
     expect(normalizeHeroLayout(undefined)).toBe('spatial');
     expect(normalizeHeroLayout('unknown-layout')).toBe('spatial');
   });
@@ -88,5 +99,18 @@ describe('theme tokens', () => {
     expect(CARD_LAYOUTS.map((item) => item.id)).toEqual(['editorial', 'overlay', 'bento-pill', 'spotlight']);
     expect(normalizeCardStyle(undefined)).toBe('editorial');
     expect(normalizeCardStyle('unknown-card')).toBe('editorial');
+  });
+
+  it('meets WCAG AA contrast on Gallery Slate and Van Gogh Ochre presets', () => {
+    for (const preset of [GALLERY_SLATE_TOKENS, VAN_GOGH_OCHRE_TOKENS]) {
+      for (const mode of ['light', 'dark'] as const) {
+        const p = preset[mode];
+        expect(contrastRatio(p.ink, p.bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.ink2, p.bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.ink3, p.bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.accentInk, p.accent)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(p.tagInk, p.tagBg)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
