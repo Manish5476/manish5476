@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+
+let adminBootstrapCache: {
+  userId: string;
+  promise: Promise<{
+    siteName: string;
+    activeThemeId: string | null;
+    themes: Theme[];
+    projects: AdminProject[];
+  }>;
+} | null = null;
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -333,49 +343,63 @@ export function Component() {
     let active = true;
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (sessionError) setError(sessionError.message);
-      if (active) setUser(data.session?.user ?? null);
+      if (active) setUser((current) => current?.id === data.session?.user?.id ? current : data.session?.user ?? null);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser((current) => current?.id === session?.user?.id ? current : session?.user ?? null);
+    });
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
   }, []);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (!supabase || !user) return;
+    if (!supabase || !userId) return;
     let active = true;
-    Promise.all([
-      supabase.from('site_config').select('full_name,active_theme_id').eq('id', 1).maybeSingle(),
-      supabase.from('themes').select('*').order('name'),
-    ]).then(([configResult, themesResult]) => {
-      if (!active) return;
-      if (configResult.error) setError(configResult.error.message);
-      else {
-        setSiteName(configResult.data?.full_name?.trim() || 'Portfolio');
-        setActiveThemeId(configResult.data?.active_theme_id ?? null);
-      }
-      if (!themesResult.error && themesResult.data) {
-        setThemes(themesResult.data.map((row) => ({
-          id: row.id,
-          name: row.name,
-          slug: row.slug,
-          layout: row.layout,
-          tokens: normalizeThemeTokens(row.tokens),
-        })));
-      }
-    });
+
+    if (!adminBootstrapCache || adminBootstrapCache.userId !== userId) {
+      adminBootstrapCache = {
+        userId,
+        promise: Promise.all([
+          supabase.from('site_config').select('full_name,active_theme_id').eq('id', 1).maybeSingle(),
+          supabase.from('themes').select('*').order('name'),
+          supabase.from('projects').select('*').order('sort_order'),
+        ]).then(([configResult, themesResult, projectsResult]) => ({
+          siteName: configResult.data?.full_name?.trim() || 'Portfolio',
+          activeThemeId: configResult.data?.active_theme_id ?? null,
+          themes: (themesResult.data ?? []).map((row) => ({
+            id: row.id,
+            name: row.name,
+            slug: row.slug,
+            layout: row.layout,
+            tokens: normalizeThemeTokens(row.tokens),
+          })),
+          projects: (projectsResult.data ?? []).map(toAdminProject),
+        })),
+      };
+    }
+
     setProjectsLoading(true);
     setError('');
-    supabase.from('projects').select('*').order('sort_order')
-      .then(({ data, error: queryError }) => {
+    void adminBootstrapCache.promise
+      .then((bootstrap) => {
         if (!active) return;
-        if (queryError) setError(queryError.message);
-        else setProjects((data ?? []).map(toAdminProject));
+        setSiteName(bootstrap.siteName);
+        setActiveThemeId(bootstrap.activeThemeId);
+        setThemes(bootstrap.themes);
+        setProjects(bootstrap.projects);
+        setProjectsLoading(false);
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return;
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load admin data.');
         setProjectsLoading(false);
       });
     return () => { active = false; };
-  }, [user]);
+  }, [userId]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -584,7 +608,10 @@ export function Component() {
     if (!supabase) return;
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) setError(signOutError.message);
-    else setUser(null);
+    else {
+      adminBootstrapCache = null;
+      setUser(null);
+    }
   }
 
   function openPasswordDrawer() {
@@ -715,7 +742,7 @@ export function Component() {
           {activeSection === 'certifications' && <AdminResourceSection resource="certifications" />}
           {activeSection === 'testimonials' && <AdminResourceSection resource="testimonials" />}
           {activeSection === 'personas' && <PersonaSection />}
-          {activeSection === 'themes' && <ThemeSection onThemesChange={handleThemesChange} />}
+          {activeSection === 'themes' && <ThemeSection themes={themes} activeId={activeThemeId ?? ''} onThemesChange={handleThemesChange} />}
           {activeSection === 'jd-matcher' && <JDMatcherSection onCreated={() => setActiveSection('personas')} />}
           {activeSection === 'revisions' && <RevisionHistorySection />}
           {activeSection === 'media-backups' && <MediaBackupSection userId={user.id} />}

@@ -9,6 +9,7 @@
     "build": "npm run snapshot && tsc -b && vite build && npm run og-stubs",
     "preview": "vite preview",
     "snapshot": "node scripts/build-snapshot.mjs",
+    "seed-github": "node scripts/seed-github-projects.mjs",
     "og-stubs": "node scripts/build-og-stubs.mjs",
     "sync:github": "node scripts/seed-github-projects.mjs",
     "test": "vitest run",
